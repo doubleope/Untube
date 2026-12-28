@@ -23,6 +23,10 @@
 
         /* What YouTube lays over the end of a video. */
         .ytp-endscreen-content, .ytp-ce-element, .ytp-autonav-endscreen, .ytp-pause-overlay { display: none !important; }
+
+        /* YouTube keeps the row under the video clear while it fits the buttons in, and with
+           the download button among them it can stay that way. */
+        .ytCompactifyVideoActionBarViewModelActionButtons { opacity: 1 !important; }
     `;
 
     // YouTube changes pages without reloading, so the path is tracked for the home-only rules.

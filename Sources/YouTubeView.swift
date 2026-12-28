@@ -7,7 +7,18 @@ struct YouTubeView: UIViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(isFullscreen: $isFullscreen) }
 
-    func makeUIView(context: Context) -> WKWebView {
+    func makeUIView(context: Context) -> PlayerContainer {
+        let coordinator = context.coordinator
+        let container = PlayerContainer(home: Self.home) { Self.makeWebView(loading: $0, coordinator: coordinator) }
+        coordinator.container = container
+        coordinator.keepPlayingInBackground()
+        coordinator.followRotation()
+        return container
+    }
+
+    func updateUIView(_ container: PlayerContainer, context: Context) {}
+
+    private static func makeWebView(loading url: URL, coordinator: Coordinator) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
         configuration.allowsPictureInPictureMediaPlayback = true
@@ -24,22 +35,18 @@ struct YouTubeView: UIViewRepresentable {
             configuration.userContentController.addUserScript(
                 WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
-        configuration.userContentController.add(context.coordinator, name: Coordinator.fullscreenMessage)
+        configuration.userContentController.add(coordinator, name: Coordinator.fullscreenMessage)
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
-        webView.navigationDelegate = context.coordinator
-        webView.uiDelegate = context.coordinator
+        webView.navigationDelegate = coordinator
+        webView.uiDelegate = coordinator
         webView.allowsBackForwardNavigationGestures = true
         webView.isOpaque = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.backgroundColor = .black
-        context.coordinator.keepPlayingInBackground(webView)
-        context.coordinator.followRotation(webView)
-        webView.load(URLRequest(url: Self.home))
+        webView.load(URLRequest(url: url))
         return webView
     }
-
-    func updateUIView(_ webView: WKWebView, context: Context) {}
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         static let fullscreenMessage = "fullscreen"
@@ -54,16 +61,17 @@ struct YouTubeView: UIViewRepresentable {
         static let downloadScript = script("Download")
         static let bufferScript = script("Buffer")
         private var observers: [NSObjectProtocol] = []
+        weak var container: PlayerContainer?
 
-        func keepPlayingInBackground(_ webView: WKWebView) {
+        func keepPlayingInBackground() {
             let calls = [
                 (UIApplication.willResignActiveNotification, "window.tubeRemember?.()"),
                 // The delay lets WebKit's own pause happen first.
                 (UIApplication.didEnterBackgroundNotification, "setTimeout(() => window.tubeResume?.(), 500)"),
             ]
             observers = calls.map { name, script in
-                NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak webView] _ in
-                    MainActor.assumeIsolated { webView?.evaluateJavaScript(script) }
+                NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.container?.webViews.forEach { $0.evaluateJavaScript(script) } }
                 }
             }
         }
@@ -71,19 +79,19 @@ struct YouTubeView: UIViewRepresentable {
         // The interface is locked to one orientation at a time, so turning the phone has to be
         // read from the device. Only the change matters: a fullscreen entered with the button
         // while upright stays until the phone has been sideways and comes back.
-        func followRotation(_ webView: WKWebView) {
+        func followRotation() {
             UIDevice.current.beginGeneratingDeviceOrientationNotifications()
             var wasLandscape = false
             observers.append(NotificationCenter.default.addObserver(
                 forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main
-            ) { [weak webView] _ in
+            ) { [weak self] _ in
                 MainActor.assumeIsolated {
                     let orientation = UIDevice.current.orientation
                     // Flat or upside down says nothing about which way the video should be.
                     guard orientation.isLandscape || orientation == .portrait,
                           orientation.isLandscape != wasLandscape else { return }
                     wasLandscape = orientation.isLandscape
-                    webView?.evaluateJavaScript("window.tubeRotate?.(\(wasLandscape))")
+                    self?.container?.main.evaluateJavaScript("window.tubeRotate?.(\(wasLandscape))")
                 }
             })
         }
@@ -114,7 +122,13 @@ struct YouTubeView: UIViewRepresentable {
                 openInYouTubeApp(message.webView?.url)
                 return
             }
-            guard let isFullscreen = message.body as? Bool else { return }
+            // A swipe down on the video, carrying where the video is on the page.
+            if let rect = message.body as? [String: Double], message.webView === container?.main {
+                container?.minimize(video: CGRect(x: rect["x"] ?? 0, y: rect["y"] ?? 0,
+                                                  width: rect["width"] ?? 0, height: rect["height"] ?? 0))
+                return
+            }
+            guard let isFullscreen = message.body as? Bool, message.webView === container?.main else { return }
             self.isFullscreen.wrappedValue = isFullscreen
             message.webView?.scrollView.isScrollEnabled = !isFullscreen
             AppDelegate.setOrientations(isFullscreen ? .landscape : .portrait)

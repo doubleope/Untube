@@ -25,7 +25,10 @@
     // so it is placed again on the video's own events and on taps.
     const place = () => {
         const row = document.querySelector('.ytCompactifyVideoActionBarViewModelActionButtons');
-        if (row && !row.contains(button)) row.insertBefore(button, row.querySelector('yt-overflow-menu-button-view-model'));
+        if (!row) return;
+        // The overflow menu can arrive after the rest of the row.
+        const more = row.querySelector('yt-overflow-menu-button-view-model');
+        if (button.parentElement !== row || (more && button.nextElementSibling !== more)) row.insertBefore(button, more);
     };
     for (const name of ['loadedmetadata', 'playing', 'timeupdate', 'touchend'])
         window.addEventListener(name, place, true);

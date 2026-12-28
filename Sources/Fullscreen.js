@@ -83,7 +83,7 @@
     };
 
     // Swipe up to float the video, on the video when upright and from the lower third in
-    // fullscreen. Swipe down leaves fullscreen. Upward drags in fullscreen would open the list of
+    // fullscreen. Swipe down leaves fullscreen, or shrinks an upright video to the miniplayer. Upward drags in fullscreen would open the list of
     // other videos, so they are kept from the page, which needs these listeners to be registered
     // before its own.
     let start = null;
@@ -123,8 +123,7 @@
             if (vertical === null && Math.hypot(dx, dy) > 24)
                 vertical = Math.abs(dy) > Math.abs(dx) ? Math.sign(dy) : 0;
             if (!vertical) return;
-            // Kept from the page and from scrolling: upward always, downward only in fullscreen.
-            if (vertical > 0 && !current) return;
+            // Kept from the page and from scrolling.
             event.stopImmediatePropagation();
             if (event.cancelable) event.preventDefault();
             release();
@@ -134,6 +133,11 @@
             if (vertical < 0 && (!current || start.clientY > innerHeight * 2 / 3))
                 window.webkit.messageHandlers.fullscreen.postMessage('pip');
             else if (vertical > 0 && current) exit();
+            else if (vertical > 0) {
+                const rect = document.getElementById('player-container-id').getBoundingClientRect();
+                window.webkit.messageHandlers.fullscreen.postMessage(
+                    { x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+            }
         }, { capture: true, passive: false });
     }
 

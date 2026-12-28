@@ -1,0 +1,165 @@
+import WebKit
+
+/// Holds the page on screen and, while browsing with a video playing, the miniplayer over it.
+/// Leaving a video's page ends its player, so the miniplayer is that page's own web view,
+/// cropped to the video, with a second web view taking its place underneath.
+final class PlayerContainer: UIView {
+    private(set) var main: WKWebView
+    private var mini: MiniPlayer?
+    private var pageObservation: NSKeyValueObservation?
+    private let makeWebView: (URL) -> WKWebView
+
+    var webViews: [WKWebView] { [main] + (mini.map { [$0.webView] } ?? []) }
+
+    init(home: URL, makeWebView: @escaping (URL) -> WKWebView) {
+        self.makeWebView = makeWebView
+        main = makeWebView(home)
+        super.init(frame: .zero)
+        backgroundColor = .black
+        addSubview(main)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        main.frame = bounds
+    }
+
+    /// `video` is where the player sits within the web view.
+    func minimize(video: CGRect) {
+        guard mini == nil, video.width > 0, video.height > 0 else { return }
+        let page = main
+        let back = page.backForwardList.backList.last { $0.url.path != "/watch" }?.url
+        main = makeWebView(back ?? URL(string: "https://m.youtube.com")!)
+        main.frame = bounds
+        insertSubview(main, at: 0)
+
+        let player = MiniPlayer(webView: page, video: video, pageSize: bounds.size)
+        player.onExpand = { [weak self] in self?.expand() }
+        player.onClose = { [weak self] in self?.close() }
+        mini = player
+        addSubview(player)
+        UIView.animate(withDuration: 0.3, delay: 0, options: .curveEaseInOut) {
+            player.shrink(in: self.bounds, above: self.safeAreaInsets.bottom)
+        }
+
+        // Picking another video while browsing replaces the one in the corner.
+        pageObservation = main.observe(\.url) { [weak self] webView, _ in
+            MainActor.assumeIsolated {
+                if webView.url?.path == "/watch" { self?.close() }
+            }
+        }
+    }
+
+    private func expand() {
+        guard let player = mini else { return }
+        pageObservation = nil
+        UIView.animate(withDuration: 0.3, delay: 0, options: .curveEaseInOut) {
+            player.grow()
+        } completion: { _ in
+            let browser = self.main
+            self.main = player.webView
+            self.main.transform = .identity
+            self.main.isUserInteractionEnabled = true
+            self.main.frame = self.bounds
+            self.addSubview(self.main)
+            self.mini = nil
+            player.removeFromSuperview()
+            self.discard(browser)
+        }
+    }
+
+    private func close() {
+        guard let player = mini else { return }
+        pageObservation = nil
+        mini = nil
+        player.removeFromSuperview()
+        discard(player.webView)
+    }
+
+    private func discard(_ webView: WKWebView) {
+        webView.pauseAllMediaPlayback()
+        webView.configuration.userContentController.removeAllScriptMessageHandlers()
+        webView.removeFromSuperview()
+    }
+}
+
+private final class MiniPlayer: UIView {
+    let webView: WKWebView
+    var onExpand: () -> Void = {}
+    var onClose: () -> Void = {}
+    private let video: CGRect
+    /// The part of the page that shows the video, at full size and then scaled down.
+    private let screen = UIView()
+    private let close = UIButton(type: .system)
+    private let playPause = UIButton(type: .system)
+
+    init(webView: WKWebView, video: CGRect, pageSize: CGSize) {
+        self.webView = webView
+        self.video = video
+        super.init(frame: video)
+        clipsToBounds = true
+        backgroundColor = .black
+
+        screen.clipsToBounds = true
+        screen.frame = CGRect(origin: .zero, size: video.size)
+        // The page keeps its size, so it never lays itself out again while shrunk.
+        webView.frame = CGRect(x: -video.minX, y: -video.minY, width: pageSize.width, height: pageSize.height)
+        webView.isUserInteractionEnabled = false
+        screen.addSubview(webView)
+        addSubview(screen)
+
+        set(close, icon: "xmark", label: "Close miniplayer") { [weak self] in self?.onClose() }
+        set(playPause, icon: "pause.fill", label: "Play or pause") { [weak self] in self?.togglePlayback() }
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(expand)))
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    func shrink(in bounds: CGRect, above inset: CGFloat) {
+        let width: CGFloat = 220
+        let scale = width / video.width
+        let size = CGSize(width: width, height: video.height * scale)
+        // Clear of YouTube's tab bar.
+        frame = CGRect(x: bounds.width - size.width - 8, y: bounds.height - inset - 56 - size.height,
+                       width: size.width, height: size.height)
+        screen.transform = CGAffineTransform(scaleX: scale, y: scale)
+        screen.center = CGPoint(x: size.width / 2, y: size.height / 2)
+        layer.cornerRadius = 10
+        close.frame = CGRect(x: size.width - 36, y: 4, width: 32, height: 32)
+        playPause.frame = CGRect(x: 4, y: 4, width: 32, height: 32)
+        close.alpha = 1
+        playPause.alpha = 1
+    }
+
+    func grow() {
+        frame = video
+        screen.transform = .identity
+        screen.center = CGPoint(x: video.width / 2, y: video.height / 2)
+        layer.cornerRadius = 0
+        close.alpha = 0
+        playPause.alpha = 0
+    }
+
+    private func set(_ button: UIButton, icon: String, label: String, action: @escaping () -> Void) {
+        button.setImage(UIImage(systemName: icon), for: .normal)
+        button.accessibilityLabel = label
+        button.tintColor = .white
+        button.backgroundColor = UIColor.black.withAlphaComponent(0.5)
+        button.layer.cornerRadius = 16
+        button.alpha = 0
+        button.addAction(UIAction { _ in action() }, for: .touchUpInside)
+        addSubview(button)
+    }
+
+    private func togglePlayback() {
+        let script = "(() => { const v = document.querySelector('video'); v.paused ? v.play() : v.pause(); return v.paused; })()"
+        webView.evaluateJavaScript(script) { [weak self] paused, _ in
+            guard let paused = paused as? Bool else { return }
+            self?.playPause.setImage(UIImage(systemName: paused ? "play.fill" : "pause.fill"), for: .normal)
+        }
+    }
+
+    @objc private func expand() { onExpand() }
+}
