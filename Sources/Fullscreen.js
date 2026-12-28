@@ -16,6 +16,10 @@
         [data-tube-fullscreen] #player, [data-tube-fullscreen] .html5-video-player,
         [data-tube-fullscreen] .html5-video-container { width: 100% !important; height: 100% !important;
             padding: 0 !important; margin: 0 !important; transform: none !important; }
+        /* The "More videos" suggestions that come up with the controls. */
+        ytm-fullscreen-related-videos-entry-point-view-model, .ytmFullscreenRelatedVideosEntryPointViewModelHost,
+        .fullscreen-recommendations-wrapper, .fullscreen-watch-next-entrypoint-wrapper,
+        .fullscreen-more-videos-endpoint, .ytp-fullscreen-grid { display: none !important; }
         /* YouTube sizes the video with inline pixel values, so pin it to the screen itself. */
         [data-tube-fullscreen] video { position: fixed !important; left: 0 !important; top: 0 !important;
             width: 100vw !important; height: 100vh !important; margin: 0 !important;
@@ -69,6 +73,30 @@
 
     define(HTMLVideoElement.prototype, ['webkitExitFullscreen', 'webkitExitFullScreen'], { value: exit });
     define(HTMLVideoElement.prototype, ['webkitDisplayingFullscreen'], { get: () => !!current });
+
+    // Swiping up opens the list of other videos. Registered before the page's own listeners,
+    // this keeps upward drags from reaching them, while taps, seeking and swipe-down still do.
+    let start = null;
+    let swipingUp = null;
+    window.addEventListener('touchstart', event => {
+        // Copy the coordinates: the Touch object can follow the finger.
+        const touch = current && event.touches.length === 1 ? event.touches[0] : null;
+        start = touch && { clientX: touch.clientX, clientY: touch.clientY };
+        swipingUp = null;
+    }, { capture: true, passive: true });
+    for (const name of ['touchmove', 'touchend', 'pointermove', 'pointerup']) {
+        window.addEventListener(name, event => {
+            if (!start) return;
+            const point = event.changedTouches ? event.changedTouches[0] : event;
+            const dx = point.clientX - start.clientX;
+            const dy = point.clientY - start.clientY;
+            // The direction is fixed by the first real movement, so a wandering finger stays blocked.
+            if (swipingUp === null && Math.hypot(dx, dy) > 8) swipingUp = -dy > Math.abs(dx);
+            if (!swipingUp) return;
+            event.stopImmediatePropagation();
+            if (event.cancelable) event.preventDefault();
+        }, { capture: true, passive: false });
+    }
 
     // Navigating away removes the player without an exit call.
     window.addEventListener('yt-navigate-start', exit);
