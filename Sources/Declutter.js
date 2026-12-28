@@ -18,6 +18,9 @@
             yt-lockup-view-model, ytm-rich-item-renderer, ytm-compact-radio-renderer, ytm-radio-renderer,
             ytm-compact-playlist-renderer, ytm-continuation-item-renderer),
 
+        /* "Open App" sits in the header's sign-in slot. Signing in stays under the You tab. */
+        .mobile-topbar-header-sign-in-button,
+
         /* What YouTube lays over the end of a video. */
         .ytp-endscreen-content, .ytp-ce-element, .ytp-autonav-endscreen, .ytp-pause-overlay { display: none !important; }
     `;
