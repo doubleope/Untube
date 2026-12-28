@@ -18,6 +18,8 @@ struct YouTubeView: UIViewRepresentable {
             WKUserScript(source: Coordinator.fullscreenScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         configuration.userContentController.addUserScript(
             WKUserScript(source: Coordinator.declutterScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: Coordinator.backgroundScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         configuration.userContentController.add(context.coordinator, name: Coordinator.fullscreenMessage)
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
@@ -27,6 +29,7 @@ struct YouTubeView: UIViewRepresentable {
         webView.isOpaque = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.backgroundColor = .black
+        context.coordinator.keepPlayingInBackground(webView)
         webView.load(URLRequest(url: Self.home))
         return webView
     }
@@ -42,6 +45,21 @@ struct YouTubeView: UIViewRepresentable {
 
         static let fullscreenScript = script("Fullscreen")
         static let declutterScript = script("Declutter")
+        static let backgroundScript = script("Background")
+        private var observers: [NSObjectProtocol] = []
+
+        func keepPlayingInBackground(_ webView: WKWebView) {
+            let calls = [
+                (UIApplication.willResignActiveNotification, "window.tubeRemember?.()"),
+                // The delay lets WebKit's own pause happen first.
+                (UIApplication.didEnterBackgroundNotification, "setTimeout(() => window.tubeResume?.(), 500)"),
+            ]
+            observers = calls.map { name, script in
+                NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak webView] _ in
+                    MainActor.assumeIsolated { webView?.evaluateJavaScript(script) }
+                }
+            }
+        }
 
         private static func script(_ name: String) -> String {
             let url = Bundle.main.url(forResource: name, withExtension: "js")!

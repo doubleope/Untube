@@ -1,7 +1,15 @@
+import AVFAudio
 import UIKit
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
     private static var orientations: UIInterfaceOrientationMask = .portrait
+
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        // The default category is silenced by leaving the app and by the ring switch.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+        return true
+    }
 
     // The app delegate rather than a view controller decides, because WebKit shows
     // fullscreen video in a window of its own.
