@@ -1,0 +1,32 @@
+// A button under the video that opens the video in the YouTube app, which can save it for offline.
+(() => {
+    const shape = (tag, attributes) => {
+        const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+        return node;
+    };
+    // Built node by node: signed-in YouTube rejects markup assigned as a string.
+    const icon = shape('svg', { width: 24, height: 24, viewBox: '0 0 20 20', fill: 'none', stroke: '#fff', 'stroke-width': 2 });
+    icon.append(shape('path', { d: 'M10 2v11M5 9l5 5 5-5M3 18h14' }));
+
+    const button = document.createElement('button');
+    button.setAttribute('aria-label', 'Download in the YouTube app');
+    button.append(icon);
+    button.style.cssText = 'display:flex;flex:none;align-items:center;justify-content:center;'
+        + 'width:40px;height:40px;padding:0;border:0;background:none;';
+    button.addEventListener('click', event => {
+        event.stopPropagation();
+        // Otherwise the audio carries on behind the other app.
+        document.querySelector('video')?.pause();
+        window.webkit.messageHandlers.fullscreen.postMessage('download');
+    });
+
+    // Placed with Like and Share, before the overflow menu. The row is rebuilt between videos,
+    // so it is placed again on the video's own events and on taps.
+    const place = () => {
+        const row = document.querySelector('.ytCompactifyVideoActionBarViewModelActionButtons');
+        if (row && !row.contains(button)) row.insertBefore(button, row.querySelector('yt-overflow-menu-button-view-model'));
+    };
+    for (const name of ['loadedmetadata', 'playing', 'timeupdate', 'touchend'])
+        window.addEventListener(name, place, true);
+})();

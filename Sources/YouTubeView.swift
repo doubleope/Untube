@@ -20,6 +20,10 @@ struct YouTubeView: UIViewRepresentable {
             WKUserScript(source: Coordinator.declutterScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         configuration.userContentController.addUserScript(
             WKUserScript(source: Coordinator.backgroundScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        for script in [Coordinator.downloadScript, Coordinator.bufferScript] {
+            configuration.userContentController.addUserScript(
+                WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         configuration.userContentController.add(context.coordinator, name: Coordinator.fullscreenMessage)
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
@@ -47,6 +51,8 @@ struct YouTubeView: UIViewRepresentable {
         static let fullscreenScript = script("Fullscreen")
         static let declutterScript = script("Declutter")
         static let backgroundScript = script("Background")
+        static let downloadScript = script("Download")
+        static let bufferScript = script("Buffer")
         private var observers: [NSObjectProtocol] = []
 
         func keepPlayingInBackground(_ webView: WKWebView) {
@@ -104,10 +110,23 @@ struct YouTubeView: UIViewRepresentable {
                 message.webView?.evaluateJavaScript("window.tubePictureInPicture?.()")
                 return
             }
+            if message.body as? String == "download" {
+                openInYouTubeApp(message.webView?.url)
+                return
+            }
             guard let isFullscreen = message.body as? Bool else { return }
             self.isFullscreen.wrappedValue = isFullscreen
             message.webView?.scrollView.isScrollEnabled = !isFullscreen
             AppDelegate.setOrientations(isFullscreen ? .landscape : .portrait)
+        }
+
+        // The app's own scheme, since an https link to YouTube would stay in this web view.
+        private func openInYouTubeApp(_ page: URL?) {
+            guard let page, let id = URLComponents(url: page, resolvingAgainstBaseURL: false)?
+                    .queryItems?.first(where: { $0.name == "v" })?.value,
+                  let url = URL(string: "youtube://www.youtube.com/watch?v=\(id)")
+            else { return }
+            UIApplication.shared.open(url)
         }
 
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
