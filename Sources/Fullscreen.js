@@ -41,7 +41,8 @@
         // the video, inside the player container.
         const target = this.tagName === 'VIDEO' && this.closest('#player-container-id') || this;
         // The player's fullscreen button can ask to enter again instead of calling exit.
-        if (current === target) return exit();
+        // It can name a different part of the same player, so nesting counts as the same.
+        if (current && (current.contains(target) || target.contains(current))) return exit();
         if (current) exit();
         if (!style.isConnected) document.documentElement.appendChild(style);
         requested = this;
@@ -80,7 +81,9 @@
     let swipingUp = null;
     window.addEventListener('touchstart', event => {
         // Copy the coordinates: the Touch object can follow the finger.
-        const touch = current && event.touches.length === 1 ? event.touches[0] : null;
+        // Buttons are left alone, since a tap that slides a little must still press them.
+        const onButton = event.target.closest?.('button, [role="button"]');
+        const touch = current && !onButton && event.touches.length === 1 ? event.touches[0] : null;
         start = touch && { clientX: touch.clientX, clientY: touch.clientY };
         swipingUp = null;
     }, { capture: true, passive: true });
@@ -91,7 +94,7 @@
             const dx = point.clientX - start.clientX;
             const dy = point.clientY - start.clientY;
             // The direction is fixed by the first real movement, so a wandering finger stays blocked.
-            if (swipingUp === null && Math.hypot(dx, dy) > 8) swipingUp = -dy > Math.abs(dx);
+            if (swipingUp === null && Math.hypot(dx, dy) > 24) swipingUp = -dy > Math.abs(dx);
             if (!swipingUp) return;
             event.stopImmediatePropagation();
             if (event.cancelable) event.preventDefault();

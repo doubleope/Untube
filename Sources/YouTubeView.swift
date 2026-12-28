@@ -16,6 +16,8 @@ struct YouTubeView: UIViewRepresentable {
 
         configuration.userContentController.addUserScript(
             WKUserScript(source: Coordinator.fullscreenScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: Coordinator.declutterScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         configuration.userContentController.add(context.coordinator, name: Coordinator.fullscreenMessage)
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
@@ -38,10 +40,13 @@ struct YouTubeView: UIViewRepresentable {
 
         init(isFullscreen: Binding<Bool>) { self.isFullscreen = isFullscreen }
 
-        static let fullscreenScript: String = {
-            let url = Bundle.main.url(forResource: "Fullscreen", withExtension: "js")!
+        static let fullscreenScript = script("Fullscreen")
+        static let declutterScript = script("Declutter")
+
+        private static func script(_ name: String) -> String {
+            let url = Bundle.main.url(forResource: name, withExtension: "js")!
             return try! String(contentsOf: url, encoding: .utf8)
-        }()
+        }
 
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
             // Only tapped links leave the app: sign-in redirects can pass through other hosts.
