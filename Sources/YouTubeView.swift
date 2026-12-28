@@ -18,7 +18,7 @@ struct YouTubeView: UIViewRepresentable {
 
     func updateUIView(_ container: PlayerContainer, context: Context) {}
 
-    private static func makeWebView(loading url: URL, coordinator: Coordinator) -> WKWebView {
+    private static func makeWebView(loading url: URL?, coordinator: Coordinator) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
         configuration.allowsPictureInPictureMediaPlayback = true
@@ -44,7 +44,7 @@ struct YouTubeView: UIViewRepresentable {
         webView.isOpaque = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.backgroundColor = .black
-        webView.load(URLRequest(url: url))
+        if let url { webView.load(URLRequest(url: url)) }
         return webView
     }
 

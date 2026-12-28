@@ -7,11 +7,11 @@ final class PlayerContainer: UIView {
     private(set) var main: WKWebView
     private var mini: MiniPlayer?
     private var pageObservation: NSKeyValueObservation?
-    private let makeWebView: (URL) -> WKWebView
+    private let makeWebView: (URL?) -> WKWebView
 
     var webViews: [WKWebView] { [main] + (mini.map { [$0.webView] } ?? []) }
 
-    init(home: URL, makeWebView: @escaping (URL) -> WKWebView) {
+    init(home: URL, makeWebView: @escaping (URL?) -> WKWebView) {
         self.makeWebView = makeWebView
         main = makeWebView(home)
         super.init(frame: .zero)
@@ -30,8 +30,7 @@ final class PlayerContainer: UIView {
     func minimize(video: CGRect) {
         guard mini == nil, video.width > 0, video.height > 0 else { return }
         let page = main
-        let back = page.backForwardList.backList.last { $0.url.path != "/watch" }?.url
-        main = makeWebView(back ?? URL(string: "https://m.youtube.com")!)
+        main = browser(behind: page)
         main.frame = bounds
         insertSubview(main, at: 0)
 
@@ -44,12 +43,36 @@ final class PlayerContainer: UIView {
             player.shrink(in: self.bounds, above: self.safeAreaInsets.bottom)
         }
 
-        // Picking another video while browsing replaces the one in the corner.
-        pageObservation = main.observe(\.url) { [weak self] webView, _ in
+        // Picking another video while browsing replaces the one in the corner. The restored
+        // history can pass through the video's own page first, which is not a pick.
+        var browsing = false
+        pageObservation = main.observe(\.url, options: .initial) { [weak self] webView, _ in
             MainActor.assumeIsolated {
-                if webView.url?.path == "/watch" { self?.close() }
+                guard let path = webView.url?.path else { return }
+                if path != "/watch" {
+                    browsing = true
+                } else if browsing {
+                    self?.close()
+                }
             }
         }
+    }
+
+    /// The web view to browse in: the page before the video, with the history leading to it,
+    /// so that swiping back still works.
+    private func browser(behind page: WKWebView) -> WKWebView {
+        let home = URL(string: "https://m.youtube.com")!
+        guard page.backForwardList.backList.contains(where: { $0.url.path != "/watch" }) else {
+            return makeWebView(home)
+        }
+        let browser = makeWebView(nil)
+        browser.interactionState = page.interactionState
+        if let previous = browser.backForwardList.backList.last(where: { $0.url.path != "/watch" }) {
+            browser.go(to: previous)
+        } else {
+            browser.load(URLRequest(url: home))
+        }
+        return browser
     }
 
     private func expand() {
