@@ -82,9 +82,10 @@
         if (player && !current) enter.call(player);
     };
 
-    // Swipe up on the video to go fullscreen and down to leave, as in the app. Upward drags in
-    // fullscreen would open the list of other videos, so they are kept from the page, which
-    // needs these listeners to be registered before its own.
+    // Swipe up to float the video, on the video when upright and from the lower third in
+    // fullscreen. Swipe down leaves fullscreen. Upward drags in fullscreen would open the list of
+    // other videos, so they are kept from the page, which needs these listeners to be registered
+    // before its own.
     let start = null;
     let vertical = null;
     window.addEventListener('touchstart', event => {
@@ -111,7 +112,10 @@
             event.stopImmediatePropagation();
             if (event.cancelable) event.preventDefault();
             if (name !== 'touchend' || Math.abs(dy) < 60) return;
-            if (vertical < 0 && !current) enter.call(document.getElementById('player-container-id'));
+            // The app has to start picture-in-picture, because a swipe does not count as the user
+            // gesture WebKit asks for.
+            if (vertical < 0 && (!current || start.clientY > innerHeight * 2 / 3))
+                window.webkit.messageHandlers.fullscreen.postMessage('pip');
             else if (vertical > 0 && current) exit();
         }, { capture: true, passive: false });
     }

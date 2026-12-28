@@ -99,6 +99,11 @@ struct YouTubeView: UIViewRepresentable {
         }
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            // Script run from here counts as a user gesture, which picture-in-picture needs.
+            if message.body as? String == "pip" {
+                message.webView?.evaluateJavaScript("window.tubePictureInPicture?.()")
+                return
+            }
             guard let isFullscreen = message.body as? Bool else { return }
             self.isFullscreen.wrappedValue = isFullscreen
             message.webView?.scrollView.isScrollEnabled = !isFullscreen
