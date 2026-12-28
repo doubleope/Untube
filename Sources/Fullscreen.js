@@ -1,0 +1,76 @@
+// iPhone has no element fullscreen, so the YouTube player falls back to Apple's video player,
+// which lacks double-tap to skip. This stands in for the missing API by stretching the element
+// over the page, which keeps YouTube's own controls.
+(() => {
+    // What the page asked for and what is stretched differ when it asks for the bare video.
+    let requested = null;
+    let current = null;
+    const style = document.createElement('style');
+    style.textContent = `
+        [data-tube-fullscreen] { position: fixed !important; inset: 0 !important; width: 100vw !important;
+            height: 100vh !important; max-width: none !important; max-height: none !important;
+            margin: 0 !important; z-index: 2147483647 !important; background: #000 !important; }
+        [data-tube-fullscreen-parent] { transform: none !important; filter: none !important; perspective: none !important;
+            contain: none !important; will-change: auto !important; z-index: 2147483647 !important;
+            overflow: visible !important; }
+        [data-tube-fullscreen] #player, [data-tube-fullscreen] .html5-video-player,
+        [data-tube-fullscreen] .html5-video-container { width: 100% !important; height: 100% !important;
+            padding: 0 !important; margin: 0 !important; transform: none !important; }
+        /* YouTube sizes the video with inline pixel values, so pin it to the screen itself. */
+        [data-tube-fullscreen] video { position: fixed !important; left: 0 !important; top: 0 !important;
+            width: 100vw !important; height: 100vh !important; margin: 0 !important;
+            transform: none !important; object-fit: contain !important; }
+    `;
+
+    const markParents = (element, on) => {
+        for (let parent = element.parentElement; parent; parent = parent.parentElement)
+            parent.toggleAttribute('data-tube-fullscreen-parent', on);
+    };
+    const announce = target => {
+        window.webkit.messageHandlers.fullscreen.postMessage(!!current);
+        for (const name of ['fullscreenchange', 'webkitfullscreenchange'])
+            target.dispatchEvent(new Event(name, { bubbles: true }));
+        window.dispatchEvent(new Event('resize'));
+    };
+    const enter = function () {
+        // YouTube asks for the bare video on iPhone. Its controls and double-tap live beside
+        // the video, inside the player container.
+        const target = this.tagName === 'VIDEO' && this.closest('#player-container-id') || this;
+        // The player's fullscreen button can ask to enter again instead of calling exit.
+        if (current === target) return exit();
+        if (current) exit();
+        if (!style.isConnected) document.documentElement.appendChild(style);
+        requested = this;
+        current = target;
+        markParents(target, true);
+        target.setAttribute('data-tube-fullscreen', '');
+        setTimeout(() => announce(this));
+        return Promise.resolve();
+    };
+    const exit = () => {
+        const previous = requested;
+        if (current) {
+            current.removeAttribute('data-tube-fullscreen');
+            markParents(current, false);
+            current = requested = null;
+            setTimeout(() => announce(previous));
+        }
+        return Promise.resolve();
+    };
+
+    const define = (object, names, descriptor) => {
+        for (const name of names) Object.defineProperty(object, name, { configurable: true, ...descriptor });
+    };
+    define(Element.prototype, ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen'], { value: enter });
+    define(Document.prototype, ['exitFullscreen', 'webkitExitFullscreen', 'webkitCancelFullScreen'], { value: exit });
+    define(Document.prototype, ['fullscreenElement', 'webkitFullscreenElement', 'webkitCurrentFullScreenElement'], { get: () => requested });
+    define(Document.prototype, ['fullscreenEnabled', 'webkitFullscreenEnabled'], { get: () => true });
+    define(Document.prototype, ['webkitIsFullScreen'], { get: () => !!current });
+
+    define(HTMLVideoElement.prototype, ['webkitExitFullscreen', 'webkitExitFullScreen'], { value: exit });
+    define(HTMLVideoElement.prototype, ['webkitDisplayingFullscreen'], { get: () => !!current });
+
+    // Navigating away removes the player without an exit call.
+    window.addEventListener('yt-navigate-start', exit);
+    window.addEventListener('popstate', exit);
+})();

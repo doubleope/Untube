@@ -2,15 +2,15 @@ import SwiftUI
 import WebKit
 
 struct YouTubeView: UIViewRepresentable {
+    @Binding var isFullscreen: Bool
     private static let home = URL(string: "https://m.youtube.com")!
 
-    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeCoordinator() -> Coordinator { Coordinator(isFullscreen: $isFullscreen) }
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
         configuration.allowsPictureInPictureMediaPlayback = true
-        configuration.preferences.isElementFullscreenEnabled = true
         // Google refuses sign-in to user agents that look like an embedded web view.
         configuration.applicationNameForUserAgent = "Version/\(UIDevice.current.systemVersion) Mobile/15E148 Safari/604.1"
 
@@ -23,6 +23,7 @@ struct YouTubeView: UIViewRepresentable {
         webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = true
         webView.isOpaque = false
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.backgroundColor = .black
         webView.load(URLRequest(url: Self.home))
         return webView
@@ -32,18 +33,15 @@ struct YouTubeView: UIViewRepresentable {
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         static let fullscreenMessage = "fullscreen"
-        // The player can go fullscreen as a page element or as the native video player,
-        // and each reports it through different events.
-        static let fullscreenScript = """
-            const report = on => window.webkit.messageHandlers.fullscreen.postMessage(on);
-            for (const name of ['fullscreenchange', 'webkitfullscreenchange'])
-                document.addEventListener(name, () =>
-                    report(!!(document.fullscreenElement || document.webkitFullscreenElement)), true);
-            document.addEventListener('webkitbeginfullscreen', () => report(true), true);
-            document.addEventListener('webkitendfullscreen', () => report(false), true);
-            """
-
         private static let allowedDomains = ["youtube.com", "youtu.be", "google.com"]
+        private let isFullscreen: Binding<Bool>
+
+        init(isFullscreen: Binding<Bool>) { self.isFullscreen = isFullscreen }
+
+        static let fullscreenScript: String = {
+            let url = Bundle.main.url(forResource: "Fullscreen", withExtension: "js")!
+            return try! String(contentsOf: url, encoding: .utf8)
+        }()
 
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
             // Only tapped links leave the app: sign-in redirects can pass through other hosts.
@@ -58,6 +56,8 @@ struct YouTubeView: UIViewRepresentable {
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard let isFullscreen = message.body as? Bool else { return }
+            self.isFullscreen.wrappedValue = isFullscreen
+            message.webView?.scrollView.isScrollEnabled = !isFullscreen
             AppDelegate.setOrientations(isFullscreen ? .landscape : .portrait)
         }
 
