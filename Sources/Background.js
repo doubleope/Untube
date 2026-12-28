@@ -37,7 +37,8 @@
     const button = document.createElement('button');
     button.setAttribute('aria-label', 'Picture in picture');
     button.append(icon);
-    button.style.cssText = 'position:absolute;top:8px;left:8px;z-index:2147483647;width:36px;height:32px;'
+    // Halfway down the right edge: in thumb reach, and clear of YouTube's corner controls.
+    button.style.cssText = 'position:absolute;top:calc(50% - 16px);right:8px;z-index:2147483647;width:36px;height:32px;'
         + 'display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:16px;'
         + 'background:rgba(0,0,0,.45);';
     button.addEventListener('click', event => {
@@ -47,11 +48,13 @@
         video.disablePictureInPicture = false;
         setMode?.call(video, video.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
     });
-    // Placed on the video's own events: the player is rebuilt between videos.
-    for (const name of ['loadedmetadata', 'playing', 'timeupdate'])
-        window.addEventListener(name, () => {
-            const player = location.pathname === '/watch' && document.querySelector('#player-container-id');
-            if (player && !player.contains(button)) player.appendChild(button);
-            else if (!player) button.remove();
-        }, true);
+    // Placed inside YouTube's controls, so it shows and fades with them. The player is rebuilt
+    // between videos, so it is placed again on the video's own events and on taps.
+    const place = () => {
+        const controls = location.pathname === '/watch' && document.querySelector('#player-control-overlay .player-controls-content');
+        if (controls && !controls.contains(button)) controls.appendChild(button);
+        else if (!controls) button.remove();
+    };
+    for (const name of ['loadedmetadata', 'playing', 'timeupdate', 'touchend'])
+        window.addEventListener(name, place, true);
 })();
