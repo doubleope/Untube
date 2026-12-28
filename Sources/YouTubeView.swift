@@ -118,6 +118,12 @@ struct YouTubeView: UIViewRepresentable {
                 message.webView?.evaluateJavaScript("window.tubePictureInPicture?.()")
                 return
             }
+            // iOS offers no public way to do what the Home gesture does. This private one rules
+            // the app out of the App Store.
+            if message.body as? String == "home" {
+                UIApplication.shared.perform(NSSelectorFromString("suspend"))
+                return
+            }
             if message.body as? String == "download" {
                 openInYouTubeApp(message.webView?.url)
                 return

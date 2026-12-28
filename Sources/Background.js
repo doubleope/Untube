@@ -28,6 +28,13 @@
         const video = document.querySelector('video');
         if (!video) return;
         video.disablePictureInPicture = false;
-        setMode?.call(video, video.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
+        const floating = video.webkitPresentationMode === 'picture-in-picture';
+        setMode?.call(video, floating ? 'inline' : 'picture-in-picture');
+        // Floating the video is for using other apps, so the app is left too, once the video
+        // has had time to float. If it did not, the app stays open.
+        if (!floating) setTimeout(() => {
+            if (video.webkitPresentationMode === 'picture-in-picture')
+                window.webkit.messageHandlers.fullscreen.postMessage('home');
+        }, 700);
     };
 })();
