@@ -14,6 +14,10 @@ struct YouTubeView: UIViewRepresentable {
         // Google refuses sign-in to user agents that look like an embedded web view.
         configuration.applicationNameForUserAgent = "Version/\(UIDevice.current.systemVersion) Mobile/15E148 Safari/604.1"
 
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: Coordinator.fullscreenScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        configuration.userContentController.add(context.coordinator, name: Coordinator.fullscreenMessage)
+
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
@@ -26,7 +30,19 @@ struct YouTubeView: UIViewRepresentable {
 
     func updateUIView(_ webView: WKWebView, context: Context) {}
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+        static let fullscreenMessage = "fullscreen"
+        // The player can go fullscreen as a page element or as the native video player,
+        // and each reports it through different events.
+        static let fullscreenScript = """
+            const report = on => window.webkit.messageHandlers.fullscreen.postMessage(on);
+            for (const name of ['fullscreenchange', 'webkitfullscreenchange'])
+                document.addEventListener(name, () =>
+                    report(!!(document.fullscreenElement || document.webkitFullscreenElement)), true);
+            document.addEventListener('webkitbeginfullscreen', () => report(true), true);
+            document.addEventListener('webkitendfullscreen', () => report(false), true);
+            """
+
         private static let allowedDomains = ["youtube.com", "youtu.be", "google.com"]
 
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
@@ -38,6 +54,11 @@ struct YouTubeView: UIViewRepresentable {
             else { return .allow }
             await UIApplication.shared.open(url)
             return .cancel
+        }
+
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard let isFullscreen = message.body as? Bool else { return }
+            AppDelegate.setOrientations(isFullscreen ? .landscape : .portrait)
         }
 
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,

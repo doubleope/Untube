@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct TubeApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     var body: some Scene {
         WindowGroup {
             YouTubeView()
