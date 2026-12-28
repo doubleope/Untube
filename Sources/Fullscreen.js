@@ -75,17 +75,26 @@
     define(HTMLVideoElement.prototype, ['webkitExitFullscreen', 'webkitExitFullScreen'], { value: exit });
     define(HTMLVideoElement.prototype, ['webkitDisplayingFullscreen'], { get: () => !!current });
 
-    // Swiping up opens the list of other videos. Registered before the page's own listeners,
-    // this keeps upward drags from reaching them, while taps, seeking and swipe-down still do.
+    // Called by the app when the phone itself is turned. Only a video being watched goes fullscreen.
+    window.tubeRotate = landscape => {
+        if (!landscape) return exit();
+        const player = location.pathname === '/watch' && document.getElementById('player-container-id');
+        if (player && !current) enter.call(player);
+    };
+
+    // Swipe up on the video to go fullscreen and down to leave, as in the app. Upward drags in
+    // fullscreen would open the list of other videos, so they are kept from the page, which
+    // needs these listeners to be registered before its own.
     let start = null;
-    let swipingUp = null;
+    let vertical = null;
     window.addEventListener('touchstart', event => {
-        // Copy the coordinates: the Touch object can follow the finger.
         // Buttons are left alone, since a tap that slides a little must still press them.
         const onButton = event.target.closest?.('button, [role="button"]');
-        const touch = current && !onButton && event.touches.length === 1 ? event.touches[0] : null;
+        const onPlayer = current || (location.pathname === '/watch' && event.target.closest?.('#player-container-id'));
+        const touch = onPlayer && !onButton && event.touches.length === 1 ? event.touches[0] : null;
+        // Copy the coordinates: the Touch object can follow the finger.
         start = touch && { clientX: touch.clientX, clientY: touch.clientY };
-        swipingUp = null;
+        vertical = null;
     }, { capture: true, passive: true });
     for (const name of ['touchmove', 'touchend', 'pointermove', 'pointerup']) {
         window.addEventListener(name, event => {
@@ -93,11 +102,17 @@
             const point = event.changedTouches ? event.changedTouches[0] : event;
             const dx = point.clientX - start.clientX;
             const dy = point.clientY - start.clientY;
-            // The direction is fixed by the first real movement, so a wandering finger stays blocked.
-            if (swipingUp === null && Math.hypot(dx, dy) > 24) swipingUp = -dy > Math.abs(dx);
-            if (!swipingUp) return;
+            // The direction is fixed by the first real movement, so a wandering finger stays put.
+            if (vertical === null && Math.hypot(dx, dy) > 24)
+                vertical = Math.abs(dy) > Math.abs(dx) ? Math.sign(dy) : 0;
+            if (!vertical) return;
+            // Kept from the page and from scrolling: upward always, downward only in fullscreen.
+            if (vertical > 0 && !current) return;
             event.stopImmediatePropagation();
             if (event.cancelable) event.preventDefault();
+            if (name !== 'touchend' || Math.abs(dy) < 60) return;
+            if (vertical < 0 && !current) enter.call(document.getElementById('player-container-id'));
+            else if (vertical > 0 && current) exit();
         }, { capture: true, passive: false });
     }
 

@@ -30,6 +30,7 @@ struct YouTubeView: UIViewRepresentable {
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.backgroundColor = .black
         context.coordinator.keepPlayingInBackground(webView)
+        context.coordinator.followRotation(webView)
         webView.load(URLRequest(url: Self.home))
         return webView
     }
@@ -59,6 +60,26 @@ struct YouTubeView: UIViewRepresentable {
                     MainActor.assumeIsolated { webView?.evaluateJavaScript(script) }
                 }
             }
+        }
+
+        // The interface is locked to one orientation at a time, so turning the phone has to be
+        // read from the device. Only the change matters: a fullscreen entered with the button
+        // while upright stays until the phone has been sideways and comes back.
+        func followRotation(_ webView: WKWebView) {
+            UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+            var wasLandscape = false
+            observers.append(NotificationCenter.default.addObserver(
+                forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main
+            ) { [weak webView] _ in
+                MainActor.assumeIsolated {
+                    let orientation = UIDevice.current.orientation
+                    // Flat or upside down says nothing about which way the video should be.
+                    guard orientation.isLandscape || orientation == .portrait,
+                          orientation.isLandscape != wasLandscape else { return }
+                    wasLandscape = orientation.isLandscape
+                    webView?.evaluateJavaScript("window.tubeRotate?.(\(wasLandscape))")
+                }
+            })
         }
 
         private static func script(_ name: String) -> String {
