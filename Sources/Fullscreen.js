@@ -88,6 +88,21 @@
     // before its own.
     let start = null;
     let vertical = null;
+    let pointer = null;
+    let touched = null;
+    // The page saw the finger go down and will not see it lift, so it would take a swipe for a
+    // hold and stay at 2x speed. Telling it the touch was cancelled ends the hold.
+    const release = () => {
+        if (!touched) return;
+        const { target, touches } = touched;
+        touched = null;
+        if (pointer) pointer.target.dispatchEvent(new PointerEvent('pointercancel',
+            { pointerId: pointer.id, pointerType: 'touch', isPrimary: true, bubbles: true, composed: true }));
+        target.dispatchEvent(new TouchEvent('touchcancel', { changedTouches: touches, bubbles: true, composed: true }));
+    };
+    window.addEventListener('pointerdown', event => {
+        pointer = { id: event.pointerId, target: event.target };
+    }, { capture: true, passive: true });
     window.addEventListener('touchstart', event => {
         // Buttons are left alone, since a tap that slides a little must still press them.
         const onButton = event.target.closest?.('button, [role="button"]');
@@ -96,6 +111,7 @@
         // Copy the coordinates: the Touch object can follow the finger.
         start = touch && { clientX: touch.clientX, clientY: touch.clientY };
         vertical = null;
+        touched = start && { target: event.target, touches: event.changedTouches };
     }, { capture: true, passive: true });
     for (const name of ['touchmove', 'touchend', 'pointermove', 'pointerup']) {
         window.addEventListener(name, event => {
@@ -111,6 +127,7 @@
             if (vertical > 0 && !current) return;
             event.stopImmediatePropagation();
             if (event.cancelable) event.preventDefault();
+            release();
             if (name !== 'touchend' || Math.abs(dy) < 60) return;
             // The app has to start picture-in-picture, because a swipe does not count as the user
             // gesture WebKit asks for.
