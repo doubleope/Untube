@@ -29,6 +29,9 @@
            the download button among them it can stay that way. */
         .ytCompactifyVideoActionBarViewModelActionButtons { opacity: 1 !important; }
 
+        /* With the suggestions gone, there is nothing under the comments to divide them from. */
+        ytm-single-column-watch-next-results-renderer ytm-item-section-renderer { border-bottom: 0 !important; }
+
         .tube-search { padding: 48px 23px 0; font-family: Roboto, sans-serif; }
         html:not([data-tube-path="/"]) .tube-search { display: none; }
         .tube-search > svg { display: block; margin: 0 auto 18px; }
