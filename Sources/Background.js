@@ -13,10 +13,15 @@
     HTMLVideoElement.prototype.webkitSetPresentationMode = () => {};
 
     // WebKit can pause the video itself on the way to the background, so the app calls these around it.
+    // Locking pauses it before the app can ask, sometimes before the pause event has arrived and
+    // sometimes after, so both are covered.
+    let playing = false;
+    let pausedAt = 0;
+    document.addEventListener('playing', () => { playing = true; }, true);
+    document.addEventListener('pause', () => { playing = false; pausedAt = Date.now(); }, true);
     let wasPlaying = false;
     window.tubeRemember = () => {
-        const video = document.querySelector('video');
-        wasPlaying = !!video && !video.paused;
+        wasPlaying = playing || Date.now() - pausedAt < 1000;
     };
     window.tubeResume = () => {
         const video = document.querySelector('video');
