@@ -8,6 +8,11 @@
         .engagement-panel-section-list-background, .ytSpecBottomSheetLayoutHost {
             animation: tube-slide-up 0.3s cubic-bezier(0.2, 0, 0, 1); }
         .ytWebScrimHostBottomSheet { animation: tube-fade-in 0.3s; }
+        @keyframes tube-spin { to { transform: rotate(1turn); } }
+        .tube-cover { position: fixed; inset: 0; z-index: 2147483646; display: flex; align-items: center;
+            justify-content: center; background: var(--yt-spec-base-background, #0f0f0f); }
+        .tube-cover > div { width: 32px; height: 32px; border-radius: 50%; border: 3px solid transparent;
+            border-top-color: #aaa; border-left-color: #aaa; animation: tube-spin 0.8s linear infinite; }
     `;
     const add = () => document.documentElement.appendChild(style);
     if (document.documentElement) add();
@@ -37,29 +42,48 @@
         };
     }, { capture: true });
 
-    // Opening a playlist or the history slides it in from the right, as going forward does.
-    // Going back and forward by swiping is animated by the web view and never pushes.
-    let incoming = null;
-    const arrive = () => {
-        if (!incoming) return;
-        const { page, timeout } = incoming;
-        incoming = null;
+    // Opening a page slides in a stand-in with a spinner at once, as the app does with its own
+    // screens. The site has one place for every page, so the new one cannot move until it is there.
+    // Videos and the bottom tabs are not steps forward in that sense. Going back and forward by
+    // swiping is animated by the web view and never pushes.
+    let cover = null;
+    const reveal = () => {
+        if (!cover) return;
+        const { panel, slide, timeout } = cover;
+        cover = null;
         clearTimeout(timeout);
-        page.style.opacity = '';
-        page.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }],
+        slide.finished
+            .then(() => panel.animate({ opacity: 0 }, { duration: 150, fill: 'forwards' }).finished)
+            .then(() => panel.remove());
+    };
+    const slideIn = () => {
+        clearTimeout(cover?.timeout);
+        cover?.panel.remove();
+        const panel = document.createElement('div');
+        panel.className = 'tube-cover';
+        panel.appendChild(document.createElement('div'));
+        // The bottom tabs stay where they are.
+        const tabs = document.querySelector('ytm-pivot-bar-renderer')?.getBoundingClientRect();
+        if (tabs?.height) panel.style.bottom = `${innerHeight - tabs.top}px`;
+        document.documentElement.appendChild(panel);
+        const slide = panel.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }],
             { duration: 300, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
+        cover = { panel, slide, timeout: setTimeout(reveal, 3000) };
     };
-    const pushState = history.pushState;
-    history.pushState = function (...args) {
-        // Menus only push a hash, which must not count as a new page.
-        const url = () => location.pathname + location.search;
-        const from = url();
-        pushState.apply(this, args);
-        const page = document.querySelector('ytm-app > .page-container');
-        if (!page || url() === from || !/^\/(playlist|feed\/(history|playlists))$/.test(location.pathname)) return;
-        // Hidden until it has loaded, or it would show in place before sliding in.
-        page.style.opacity = '0';
-        incoming = { page, timeout: setTimeout(arrive, 3000) };
-    };
-    window.addEventListener('state-navigateend', arrive);
+    // Search results take over the history entry of the search box instead of pushing one.
+    for (const name of ['pushState', 'replaceState']) {
+        const original = history[name];
+        history[name] = function (...args) {
+            // Menus only push a hash, which must not count as a new page.
+            const url = () => location.pathname + location.search;
+            const from = url();
+            const searching = location.hash === '#searching';
+            original.apply(this, args);
+            if (url() === from || (name === 'replaceState' && !searching)
+                || /^\/($|watch$|shorts\/|feed\/(library|subscriptions)$)/.test(location.pathname)) return;
+            slideIn();
+        };
+    }
+    window.addEventListener('state-navigateend', reveal);
+    window.addEventListener('popstate', () => { if (location.hash !== '#bottom-sheet') reveal(); });
 })();
