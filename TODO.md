@@ -6,3 +6,4 @@
 - [ ] Opening any video from anywhere (search, home, playlist, watch later, history): it moves up from where it was tapped into the player
 - [ ] Animation, suggested: swiping down to the miniplayer follows the finger
 - [ ] Slide search results, and any other newly opened page, in from the right as playlist pages do
+- [ ] Tapping the channel on a video's page opens the channel with the video carrying on, uninterrupted, in the miniplayer
