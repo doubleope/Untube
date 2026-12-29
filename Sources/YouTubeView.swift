@@ -31,7 +31,8 @@ struct YouTubeView: UIViewRepresentable {
             WKUserScript(source: Coordinator.declutterScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         configuration.userContentController.addUserScript(
             WKUserScript(source: Coordinator.backgroundScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        for script in [Coordinator.downloadScript, Coordinator.bufferScript, Coordinator.animationsScript] {
+        for script in [Coordinator.downloadScript, Coordinator.bufferScript, Coordinator.animationsScript,
+                       Coordinator.tabsScript] {
             configuration.userContentController.addUserScript(
                 WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
@@ -61,6 +62,7 @@ struct YouTubeView: UIViewRepresentable {
         static let downloadScript = script("Download")
         static let bufferScript = script("Buffer")
         static let animationsScript = script("Animations")
+        static let tabsScript = script("Tabs")
         private var observers: [NSObjectProtocol] = []
         weak var container: PlayerContainer?
 
@@ -129,6 +131,10 @@ struct YouTubeView: UIViewRepresentable {
                 openInYouTubeApp(message.webView?.url)
                 return
             }
+            if let tab = (message.body as? [String: String])?["tab"] {
+                if message.webView === container?.main { container?.select(tab: tab) }
+                return
+            }
             // A swipe down on the video, carrying where the video is on the page.
             if let rect = message.body as? [String: Double], message.webView === container?.main {
                 container?.minimize(video: CGRect(x: rect["x"] ?? 0, y: rect["y"] ?? 0,
@@ -139,6 +145,18 @@ struct YouTubeView: UIViewRepresentable {
             self.isFullscreen.wrappedValue = isFullscreen
             message.webView?.scrollView.isScrollEnabled = !isFullscreen
             AppDelegate.setOrientations(isFullscreen ? .landscape : .portrait)
+        }
+
+        func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+            // Signing in, out or over to another account all pass through here.
+            guard webView === container?.main, let url = webView.url,
+                  url.host() == "accounts.google.com" || url.path == "/logout" else { return }
+            container?.forgetTabs()
+        }
+
+        // iOS can end the process of a page that is out of sight, leaving it blank.
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            webView.reload()
         }
 
         // The app's own scheme, since an https link to YouTube would stay in this web view.

@@ -1,22 +1,29 @@
 import WebKit
 
-/// Holds the page on screen and, while browsing with a video playing, the miniplayer over it.
+/// Holds the page on screen, the other tabs' pages loaded behind it and, while browsing with a
+/// video playing, the miniplayer over it.
 /// Leaving a video's page ends its player, so the miniplayer is that page's own web view,
 /// cropped to the video, with a second web view taking its place underneath.
 final class PlayerContainer: UIView {
     private(set) var main: WKWebView
     private var mini: MiniPlayer?
+    /// The tab `main` belongs to, and the pages of the others.
+    private var tab = "/"
+    private var parked: [String: (webView: WKWebView, since: Date)] = [:]
+    private let home: URL
     private var pageObservation: NSKeyValueObservation?
     private let makeWebView: (URL?) -> WKWebView
 
-    var webViews: [WKWebView] { [main] + (mini.map { [$0.webView] } ?? []) }
+    var webViews: [WKWebView] { [main] + parked.values.map(\.webView) + (mini.map { [$0.webView] } ?? []) }
 
     init(home: URL, makeWebView: @escaping (URL?) -> WKWebView) {
+        self.home = home
         self.makeWebView = makeWebView
         main = makeWebView(home)
         super.init(frame: .zero)
         backgroundColor = .black
         addSubview(main)
+        preload()
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -24,6 +31,58 @@ final class PlayerContainer: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         main.frame = bounds
+        parked.values.forEach { $0.webView.frame = bounds }
+    }
+
+    func select(tab path: String) {
+        guard path != tab else {
+            main.evaluateJavaScript("window.tubeReselect?.()")
+            return
+        }
+        main.setAllMediaPlaybackSuspended(true)
+        parked[tab] = (main, Date())
+        if let kept = parked.removeValue(forKey: path) {
+            main = kept.webView
+            main.setAllMediaPlaybackSuspended(false)
+            // A page left for long would show old videos.
+            if Date().timeIntervalSince(kept.since) > 15 * 60 { main.reload() }
+        } else {
+            main = page(for: path)
+            insertSubview(main, at: 0)
+            main.frame = bounds
+        }
+        tab = path
+        if mini != nil { watchForNewVideo() }
+        // The page takes the animation's first step before coming forward, so it never shows in place.
+        let page = main
+        page.callAsyncJavaScript("await window.tubeRise?.()", in: nil, in: .page) { [weak self] _ in
+            if let self, page === main {
+                bringSubviewToFront(page)
+                if let mini { bringSubviewToFront(mini) }
+            }
+            // Played even after another switch, or the page would be left invisible.
+            page.evaluateJavaScript("window.tubePlay?.()")
+        }
+    }
+
+    /// Drops the other tabs' pages, which belong to whoever was signed in when they loaded.
+    func forgetTabs() {
+        parked.values.forEach { discard($0.webView) }
+        parked = [:]
+    }
+
+    private func preload() {
+        for path in ["/feed/subscriptions", "/feed/library"] where path != tab && parked[path] == nil {
+            let webView = page(for: path)
+            webView.setAllMediaPlaybackSuspended(true)
+            webView.frame = bounds
+            insertSubview(webView, at: 0)
+            parked[path] = (webView, Date())
+        }
+    }
+
+    private func page(for path: String) -> WKWebView {
+        makeWebView(URL(string: path, relativeTo: home))
     }
 
     /// `video` is where the player sits within the web view.
@@ -32,9 +91,10 @@ final class PlayerContainer: UIView {
         let page = main
         main = browser(behind: page)
         main.frame = bounds
-        insertSubview(main, at: 0)
+        insertSubview(main, belowSubview: page)
 
         let player = MiniPlayer(webView: page, video: video, pageSize: bounds.size)
+        player.tab = tab
         player.onExpand = { [weak self] in self?.expand() }
         player.onClose = { [weak self] in self?.close() }
         mini = player
@@ -43,6 +103,10 @@ final class PlayerContainer: UIView {
             player.shrink(in: self.bounds, above: self.safeAreaInsets.bottom)
         }
 
+        watchForNewVideo()
+    }
+
+    private func watchForNewVideo() {
         // Picking another video while browsing replaces the one in the corner. The restored
         // history can pass through the video's own page first, which is not a pick.
         var browsing = false
@@ -89,7 +153,15 @@ final class PlayerContainer: UIView {
             self.addSubview(self.main)
             self.mini = nil
             player.removeFromSuperview()
-            self.discard(browser)
+            // The video goes back to the tab it came from, which may not be the one showing.
+            if player.tab == self.tab {
+                self.discard(browser)
+            } else {
+                browser.setAllMediaPlaybackSuspended(true)
+                self.parked[self.tab] = (browser, Date())
+                if let replaced = self.parked.removeValue(forKey: player.tab) { self.discard(replaced.webView) }
+                self.tab = player.tab
+            }
         }
     }
 
@@ -110,6 +182,7 @@ final class PlayerContainer: UIView {
 
 private final class MiniPlayer: UIView {
     let webView: WKWebView
+    var tab = "/"
     var onExpand: () -> Void = {}
     var onClose: () -> Void = {}
     private let video: CGRect
