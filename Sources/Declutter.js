@@ -1,4 +1,5 @@
 // Removes Shorts, the home feed and the suggestions under videos. Comments stay.
+// Home gets a search card where the feed was.
 (() => {
     const style = document.createElement('style');
     style.textContent = `
@@ -27,7 +28,52 @@
         /* YouTube keeps the row under the video clear while it fits the buttons in, and with
            the download button among them it can stay that way. */
         .ytCompactifyVideoActionBarViewModelActionButtons { opacity: 1 !important; }
+
+        .tube-search { padding: 48px 23px 0; font-family: Roboto, sans-serif; }
+        html:not([data-tube-path="/"]) .tube-search { display: none; }
+        .tube-search > svg { display: block; margin: 0 auto 18px; }
+        .tube-search div { display: flex; gap: 8px; }
+        .tube-search button { height: 40px; border: 0; border-radius: 20px; background: #272727;
+            padding: 0; color: #f1f1f1; }
+        .tube-search .tube-field { flex: 1; padding: 0 16px; color: #717171; text-align: left;
+            font: 16px Roboto, sans-serif; }
+        .tube-search .tube-mic { width: 40px; display: flex; align-items: center; justify-content: center; }
     `;
+
+    // Home as the YouTube app shows it to someone with no feed: the logo over a search field.
+    const svg = (width, height, box, paths) => {
+        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        for (const [name, value] of Object.entries({ width, height, viewBox: box })) icon.setAttribute(name, value);
+        for (const [d, fill] of paths) {
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', d);
+            path.setAttribute('fill', fill);
+            icon.append(path);
+        }
+        return icon;
+    };
+    const card = document.createElement('div');
+    card.className = 'tube-search';
+    const row = document.createElement('div');
+    // The header's own buttons do the work, so both ways in behave the same.
+    const button = (name, label, target) => {
+        const element = document.createElement('button');
+        element.className = name;
+        element.setAttribute('aria-label', label);
+        element.addEventListener('click', () => document.querySelector(target)?.click());
+        row.append(element);
+        return element;
+    };
+    button('tube-field', 'Search YouTube', '.topbar-button-search-button').textContent = 'Search YouTube';
+    button('tube-mic', 'Search with your voice', 'ytm-mobile-topbar-renderer .icon-microphone_on button')
+        .append(svg(22, 22, '0 0 24 24', [['M12 2a4 4 0 0 0-4 4v6a4 4 0 0 0 8 0V6a4 4 0 0 0-4-4zM5 11h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.9V21h-2v-3.1A7 7 0 0 1 5 11z', 'currentColor']]));
+    card.append(svg(80, 56, '0 0 80 56', [
+        ['M78.3 8.8a10 10 0 0 0-7-7C65 0 40 0 40 0S15 0 8.7 1.8a10 10 0 0 0-7 7C0 15 0 28 0 28s0 13 1.7 19.2a10 10 0 0 0 7 7C15 56 40 56 40 56s25 0 31.3-1.8a10 10 0 0 0 7-7C80 41 80 28 80 28s0-13-1.7-19.2z', '#ff0033'],
+        ['M32 40 53 28 32 16z', '#fff'],
+    ]), row);
+    new MutationObserver(() => {
+        if (!card.isConnected && location.pathname === '/') document.querySelector('ytm-app > .page-container')?.append(card);
+    }).observe(document, { childList: true, subtree: true });
 
     // YouTube changes pages without reloading, so the path is tracked for the home-only rules.
     const update = () => {

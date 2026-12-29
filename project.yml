@@ -16,6 +16,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
+        NSMicrophoneUsageDescription: MineTube uses the microphone for YouTube's voice search.
+        NSSpeechRecognitionUsageDescription: MineTube uses speech recognition for YouTube's voice search.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
