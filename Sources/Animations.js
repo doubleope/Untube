@@ -1,30 +1,38 @@
-// The mobile site swaps panels and pages at once, where the YouTube app moves them. Closing a
-// panel by dragging is already animated by the page.
+// The mobile site swaps panels, menus and pages at once, where the YouTube app moves them.
+// Closing a panel by dragging is already animated by the page.
 (() => {
     const style = document.createElement('style');
     style.textContent = `
-        @keyframes tube-panel-up { from { transform: translateY(100%); } }
-        .engagement-panel-section-list-background { animation: tube-panel-up 0.3s cubic-bezier(0.2, 0, 0, 1); }
+        @keyframes tube-slide-up { from { transform: translateY(100%); } }
+        @keyframes tube-fade-in { from { opacity: 0; } }
+        .engagement-panel-section-list-background, .ytSpecBottomSheetLayoutHost {
+            animation: tube-slide-up 0.3s cubic-bezier(0.2, 0, 0, 1); }
+        .ytWebScrimHostBottomSheet { animation: tube-fade-in 0.3s; }
     `;
     const add = () => document.documentElement.appendChild(style);
     if (document.documentElement) add();
     else document.addEventListener('DOMContentLoaded', add);
 
-    // The X is held back until the panel is off the screen, then pressed for the page.
-    let closing = false;
+    // Closing is held back until the sheet is off the screen, then the tap is passed on.
+    let passing = false;
     window.addEventListener('click', event => {
-        const button = event.target.closest?.('.engagement-panel-section-list-header .close-button button');
-        const panel = button?.closest('.engagement-panel-section-list-background');
-        if (!panel || closing) return;
+        if (passing) return;
+        // The X of the comments and description panel, or a tap outside a menu.
+        const close = event.target.closest?.('.engagement-panel-section-list-header .close-button button');
+        const outside = event.target.closest?.('bottom-sheet-container ytw-scrim');
+        const sheet = close?.closest('.engagement-panel-section-list-background')
+            || outside?.closest('bottom-sheet-container').querySelector('.ytSpecBottomSheetLayoutHost');
+        if (!sheet) return;
+        const target = close || event.target;
         event.preventDefault();
         event.stopImmediatePropagation();
-        const slide = panel.animate({ transform: 'translateY(100%)' },
+        const slide = sheet.animate({ transform: 'translateY(100%)' },
             { duration: 200, easing: 'ease-in', fill: 'forwards' });
         slide.onfinish = () => {
-            closing = true;
-            button.click();
-            closing = false;
-            // The page reuses the panel, so it must not stay moved down.
+            passing = true;
+            target.click();
+            passing = false;
+            // The page can reuse the sheet, so it must not stay moved down.
             setTimeout(() => slide.cancel(), 100);
         };
     }, { capture: true });
