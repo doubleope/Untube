@@ -22,10 +22,11 @@
     let passing = false;
     window.addEventListener('click', event => {
         if (passing) return;
-        // The X of the comments or description panel, or a tap outside a panel or menu. The
-        // description has a header of its own.
+        // The X of the comments, description or playlist panel, or a tap outside a panel or menu.
+        // The last two have headers of their own.
         const close = event.target.closest?.(`.engagement-panel-section-list-header .close-button button,
-            .ytVideoTitleHeaderViewModelHeaderButton button`);
+            .ytVideoTitleHeaderViewModelHeaderButton button,
+            .playlist-engagement-panel-header-close-button button`);
         const outside = event.target.closest?.(
             'bottom-sheet-container ytw-scrim, ytm-engagement-panel-section-list-renderer ytw-scrim');
         const sheet = close?.closest('.engagement-panel-section-list-background')
@@ -45,6 +46,50 @@
             setTimeout(() => slide.cancel(), 100);
         };
     }, { capture: true });
+
+    // Only the arrow of the playlist's "Next" bar opens the list, where the YouTube app takes a tap
+    // anywhere on the bar. The click iOS makes from such a tap misses the bar, so the touch is read.
+    let pressed = null;
+    window.addEventListener('touchstart', event => {
+        const bar = event.target.closest?.('ytm-playlist-panel-entry-point');
+        const { clientX: x, clientY: y } = event.touches[0];
+        pressed = bar && !event.target.closest('button, a') ? { bar, x, y } : null;
+    }, { capture: true, passive: true });
+    window.addEventListener('touchend', event => {
+        if (!pressed) return;
+        const { bar, x, y } = pressed;
+        pressed = null;
+        const { clientX, clientY } = event.changedTouches[0];
+        if (Math.hypot(clientX - x, clientY - y) > 10) return;
+        event.preventDefault();
+        bar.querySelector('button')?.click();
+    }, { capture: true });
+
+    // Back swaps the page too. The app takes a picture of it first and then calls tubeBack, so
+    // that the picture can slide off the page before.
+    let arrow = null;
+    let returning = false;
+    window.addEventListener('click', event => {
+        const button = event.target.closest?.('.mobile-topbar-back-arrow');
+        if (!button || returning) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        arrow = button;
+        window.webkit.messageHandlers.fullscreen.postMessage('back');
+    }, { capture: true });
+    window.tubeBack = () => new Promise(resolve => {
+        const arrived = () => {
+            window.removeEventListener('state-navigateend', arrived);
+            clearTimeout(timeout);
+            // Two frames, so that the page is on screen and not only in place.
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        };
+        const timeout = setTimeout(arrived, 1000);
+        window.addEventListener('state-navigateend', arrived);
+        returning = true;
+        arrow?.click();
+        returning = false;
+    });
 
     // Opening a page slides in a stand-in with a spinner at once, as the app does with its own
     // screens. The site has one place for every page, so the new one cannot move until it is there.

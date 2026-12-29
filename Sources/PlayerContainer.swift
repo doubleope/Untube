@@ -18,6 +18,7 @@ final class PlayerContainer: UIView {
     private var parked: [String: (webView: WKWebView, since: Date)] = [:]
     private let home: URL
     private var pageObservation: NSKeyValueObservation?
+    private var goingBack = false
     private let makeWebView: (URL?) -> WKWebView
 
     var webViews: [WKWebView] { [main] + parked.values.map(\.webView) + (mini.map { [$0.webView] } ?? []) }
@@ -79,6 +80,30 @@ final class PlayerContainer: UIView {
             }
             // Played even after another switch, or the page would be left invisible.
             page.evaluateJavaScript("window.tubePlay?.()")
+        }
+    }
+
+    /// The site swaps a page for the one before at once, so a picture of it slides off instead,
+    /// as screens do in the YouTube app.
+    func goBack() {
+        guard !goingBack else { return }
+        goingBack = true
+        let page = main
+        page.takeSnapshot(with: nil) { [weak self] image, _ in
+            guard let self else { return }
+            let picture = UIImageView(image: image)
+            picture.frame = page.frame
+            picture.layer.shadowOpacity = 0.5
+            picture.layer.shadowRadius = 10
+            insertSubview(picture, aboveSubview: page)
+            page.callAsyncJavaScript("await window.tubeBack?.()", in: nil, in: .page) { [weak self] _ in
+                UIView.animate(withDuration: 0.3, delay: 0, options: .curveEaseOut) {
+                    picture.transform = CGAffineTransform(translationX: picture.bounds.width, y: 0)
+                } completion: { _ in
+                    picture.removeFromSuperview()
+                    self?.goingBack = false
+                }
+            }
         }
     }
 

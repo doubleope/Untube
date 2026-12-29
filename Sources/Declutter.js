@@ -31,6 +31,8 @@
 
         /* With the suggestions gone, there is nothing under the comments to divide them from. */
         ytm-single-column-watch-next-results-renderer ytm-item-section-renderer { border-bottom: 0 !important; }
+        /* The playlist's "Next" bar, lifted off the bottom edge. */
+        ytm-playlist-panel-entry-point { bottom: 48px !important; }
 
         .tube-search { padding: 48px 23px 0; font-family: Roboto, sans-serif; }
         html:not([data-tube-path="/"]) .tube-search { display: none; }

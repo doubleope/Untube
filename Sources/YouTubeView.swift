@@ -131,6 +131,10 @@ struct YouTubeView: UIViewRepresentable {
                 UIApplication.shared.perform(NSSelectorFromString("suspend"))
                 return
             }
+            if message.body as? String == "back" {
+                if message.webView === container?.main { container?.goBack() }
+                return
+            }
             if message.body as? String == "download" {
                 openInYouTubeApp(message.webView?.url)
                 return
