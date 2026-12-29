@@ -5,6 +5,9 @@
     // What the page asked for and what is stretched differ when it asks for the bare video.
     let requested = null;
     let current = null;
+    // Menus change only the hash, so this is what tells them apart from leaving the video.
+    const url = () => location.pathname + location.search;
+    let watching = null;
     const style = document.createElement('style');
     style.textContent = `
         [data-tube-fullscreen] { position: fixed !important; inset: 0 !important; width: 100vw !important;
@@ -16,6 +19,8 @@
         [data-tube-fullscreen] #player, [data-tube-fullscreen] .html5-video-player,
         [data-tube-fullscreen] .html5-video-container { width: 100% !important; height: 100% !important;
             padding: 0 !important; margin: 0 !important; transform: none !important; }
+        /* Menus such as the gear's open over the video. */
+        html:has([data-tube-fullscreen]) bottom-sheet-container { z-index: 2147483647 !important; }
         /* The "More videos" suggestions that come up with the controls. */
         ytm-fullscreen-related-videos-entry-point-view-model, .ytmFullscreenRelatedVideosEntryPointViewModelHost,
         .fullscreen-recommendations-wrapper, .fullscreen-watch-next-entrypoint-wrapper,
@@ -46,6 +51,7 @@
         if (current) exit();
         if (!style.isConnected) document.documentElement.appendChild(style);
         requested = this;
+        watching = url();
         current = target;
         markParents(target, true);
         target.setAttribute('data-tube-fullscreen', '');
@@ -104,8 +110,9 @@
         pointer = { id: event.pointerId, target: event.target };
     }, { capture: true, passive: true });
     window.addEventListener('touchstart', event => {
-        // Buttons are left alone, since a tap that slides a little must still press them.
-        const onButton = event.target.closest?.('button, [role="button"]');
+        // Buttons are left alone, since a tap that slides a little must still press them, and
+        // menus so that they can be scrolled.
+        const onButton = event.target.closest?.('button, [role="button"], bottom-sheet-container');
         const onPlayer = current || (location.pathname === '/watch' && event.target.closest?.('#player-container-id'));
         const touch = onPlayer && !onButton && event.touches.length === 1 ? event.touches[0] : null;
         // Copy the coordinates: the Touch object can follow the finger.
@@ -143,5 +150,5 @@
 
     // Navigating away removes the player without an exit call.
     window.addEventListener('yt-navigate-start', exit);
-    window.addEventListener('popstate', exit);
+    window.addEventListener('popstate', () => { if (url() !== watching) exit(); });
 })();
