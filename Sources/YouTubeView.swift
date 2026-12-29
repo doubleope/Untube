@@ -31,7 +31,7 @@ struct YouTubeView: UIViewRepresentable {
             WKUserScript(source: Coordinator.declutterScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         configuration.userContentController.addUserScript(
             WKUserScript(source: Coordinator.backgroundScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        for script in [Coordinator.downloadScript, Coordinator.bufferScript] {
+        for script in [Coordinator.downloadScript, Coordinator.bufferScript, Coordinator.panelsScript] {
             configuration.userContentController.addUserScript(
                 WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
@@ -60,6 +60,7 @@ struct YouTubeView: UIViewRepresentable {
         static let backgroundScript = script("Background")
         static let downloadScript = script("Download")
         static let bufferScript = script("Buffer")
+        static let panelsScript = script("Panels")
         private var observers: [NSObjectProtocol] = []
         weak var container: PlayerContainer?
 
