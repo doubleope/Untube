@@ -22,11 +22,15 @@
     let passing = false;
     window.addEventListener('click', event => {
         if (passing) return;
-        // The X of the comments and description panel, or a tap outside a menu.
-        const close = event.target.closest?.('.engagement-panel-section-list-header .close-button button');
-        const outside = event.target.closest?.('bottom-sheet-container ytw-scrim');
+        // The X of the comments or description panel, or a tap outside a panel or menu. The
+        // description has a header of its own.
+        const close = event.target.closest?.(`.engagement-panel-section-list-header .close-button button,
+            .ytVideoTitleHeaderViewModelHeaderButton button`);
+        const outside = event.target.closest?.(
+            'bottom-sheet-container ytw-scrim, ytm-engagement-panel-section-list-renderer ytw-scrim');
         const sheet = close?.closest('.engagement-panel-section-list-background')
-            || outside?.closest('bottom-sheet-container').querySelector('.ytSpecBottomSheetLayoutHost');
+            || outside?.closest('bottom-sheet-container, ytm-engagement-panel-section-list-renderer')
+                .querySelector('.ytSpecBottomSheetLayoutHost, .engagement-panel-section-list-background');
         if (!sheet) return;
         const target = close || event.target;
         event.preventDefault();
