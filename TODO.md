@@ -5,5 +5,5 @@
 - [ ] Slide playlist pages (history, watch later, any playlist) in from the right, as going forward does
 - [ ] Animate the menu that opens from the three dots
 - [ ] Keep fullscreen when the gear menu opens, as the YouTube app does
-- [ ] Slide a video up when it is opened from a list, such as history on the You page
+- [ ] Opening a video from a list (such as history on the You page): it moves up from where it was tapped into the player
 - [ ] Animation, suggested: swiping down to the miniplayer follows the finger
