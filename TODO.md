@@ -1,6 +1,7 @@
 # TODO
 
 - [ ] Check auto-resume: a video half watched on another device should continue from the same spot in MineTube
+- [ ] Fix the queue bar at the bottom when playing from Watch Later, which does not work properly
 - [ ] Add to queue: line up videos to play after the current one
 - [ ] Opening any video from anywhere (search, home, playlist, watch later, history): it moves up from where it was tapped into the player
 - [ ] Animation, suggested: swiping down to the miniplayer follows the finger
