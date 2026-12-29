@@ -5,10 +5,16 @@ import WebKit
 /// Leaving a video's page ends its player, so the miniplayer is that page's own web view,
 /// cropped to the video, with a second web view taking its place underneath.
 final class PlayerContainer: UIView {
-    private(set) var main: WKWebView
+    private(set) var main: WKWebView {
+        // The bar follows whichever page is now in front.
+        didSet { main.evaluateJavaScript("window.tubeReport?.()") }
+    }
     private var mini: MiniPlayer?
     /// The tab `main` belongs to, and the pages of the others.
-    private var tab = "/"
+    private var tab = "/" {
+        didSet { tabBar.selected = tab }
+    }
+    private let tabBar = TabBar()
     private var parked: [String: (webView: WKWebView, since: Date)] = [:]
     private let home: URL
     private var pageObservation: NSKeyValueObservation?
@@ -23,6 +29,10 @@ final class PlayerContainer: UIView {
         super.init(frame: .zero)
         backgroundColor = .black
         addSubview(main)
+        addSubview(tabBar)
+        tabBar.onTap = { [weak self] path in
+            self?.main.callAsyncJavaScript("window.tubeTap?.(path)", arguments: ["path": path], in: nil, in: .page)
+        }
         preload()
     }
 
@@ -32,6 +42,12 @@ final class PlayerContainer: UIView {
         super.layoutSubviews()
         main.frame = bounds
         parked.values.forEach { $0.webView.frame = bounds }
+        let height = tabBar.sizeThatFits(bounds.size).height
+        tabBar.frame = CGRect(x: 0, y: bounds.height - height, width: bounds.width, height: height)
+    }
+
+    func showTabs(_ paths: [String]) {
+        tabBar.show(paths)
     }
 
     func select(tab path: String) {
@@ -58,6 +74,7 @@ final class PlayerContainer: UIView {
         page.callAsyncJavaScript("await window.tubeRise?.()", in: nil, in: .page) { [weak self] _ in
             if let self, page === main {
                 bringSubviewToFront(page)
+                bringSubviewToFront(tabBar)
                 if let mini { bringSubviewToFront(mini) }
             }
             // Played even after another switch, or the page would be left invisible.
@@ -150,7 +167,7 @@ final class PlayerContainer: UIView {
             self.main.transform = .identity
             self.main.isUserInteractionEnabled = true
             self.main.frame = self.bounds
-            self.addSubview(self.main)
+            self.insertSubview(self.main, belowSubview: self.tabBar)
             self.mini = nil
             player.removeFromSuperview()
             // The video goes back to the tab it came from, which may not be the one showing.

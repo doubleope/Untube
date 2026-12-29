@@ -4,10 +4,11 @@
     const paths = { w2w: '/', subs: '/feed/subscriptions', you: '/feed/library' };
     let passing = false;
     let tapped = null;
+    const kindOf = item => item?.innerHTML.match(/pivot-(w2w|subs|you)\b/)?.[1];
     window.addEventListener('click', event => {
         if (passing) return;
         // Told apart by class, since the labels are in the account's language.
-        const kind = event.target.closest?.('ytm-pivot-bar-item-renderer')?.innerHTML.match(/pivot-(w2w|subs|you)\b/)?.[1];
+        const kind = kindOf(event.target.closest?.('ytm-pivot-bar-item-renderer'));
         if (!kind) return;
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -38,4 +39,33 @@
         return drawn();
     };
     window.tubePlay = () => drawn().then(() => rising?.play());
+
+    if (!window.tubeNativeBar) return;
+    // The app draws its own bar over the page's, which stays in place unseen: whether it is the
+    // thing on top there says whether a menu, the player or a search is covering it.
+    const style = document.createElement('style');
+    style.textContent = 'ytm-pivot-bar-renderer { opacity: 0 !important; }';
+    document.documentElement.append(style);
+    const items = () => [...document.querySelectorAll('ytm-pivot-bar-item-renderer')];
+    let reported;
+    const report = () => {
+        // A page still loading says nothing, so the bar does not blink.
+        if (!document.querySelector('ytm-app > .page-container')) return;
+        const box = document.querySelector('ytm-pivot-bar-renderer')?.getBoundingClientRect();
+        const shown = box?.height && document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+            ?.closest('ytm-pivot-bar-renderer');
+        const bar = shown ? items().map(item => paths[kindOf(item)]).filter(Boolean) : [];
+        if (bar.join() === reported) return;
+        reported = bar.join();
+        window.webkit.messageHandlers.fullscreen.postMessage({ bar });
+    };
+    setInterval(report, 200);
+    window.tubeReport = () => {
+        reported = undefined;
+        report();
+    };
+    window.tubeTap = path => {
+        const item = items().find(item => paths[kindOf(item)] === path);
+        item?.querySelector(`.pivot-${kindOf(item)}`)?.click();
+    };
 })();

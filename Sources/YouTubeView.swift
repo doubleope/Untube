@@ -62,7 +62,11 @@ struct YouTubeView: UIViewRepresentable {
         static let downloadScript = script("Download")
         static let bufferScript = script("Buffer")
         static let animationsScript = script("Animations")
-        static let tabsScript = script("Tabs")
+        // Only iOS 26 has a glass bar worth swapping YouTube's for.
+        static let tabsScript: String = {
+            guard #available(iOS 26, *) else { return script("Tabs") }
+            return "window.tubeNativeBar = true;\n" + script("Tabs")
+        }()
         private var observers: [NSObjectProtocol] = []
         weak var container: PlayerContainer?
 
@@ -133,6 +137,10 @@ struct YouTubeView: UIViewRepresentable {
             }
             if let tab = (message.body as? [String: String])?["tab"] {
                 if message.webView === container?.main { container?.select(tab: tab) }
+                return
+            }
+            if let tabs = (message.body as? [String: [String]])?["bar"] {
+                if message.webView === container?.main { container?.showTabs(tabs) }
                 return
             }
             // A swipe down on the video, carrying where the video is on the page.
