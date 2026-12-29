@@ -7,3 +7,4 @@
 - [ ] Animation, suggested: swiping down to the miniplayer follows the finger
 - [ ] Slide search results, and any other newly opened page, in from the right as playlist pages do
 - [ ] Tapping the channel on a video's page opens the channel with the video carrying on, uninterrupted, in the miniplayer
+- [ ] Cache or preload so loading spinners don't show, as in the YouTube app: the previous page is already there when a video is swiped into the miniplayer, and comments are already loaded when opened
