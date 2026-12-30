@@ -78,6 +78,7 @@ struct YouTubeView: UIViewRepresentable {
                 (UIApplication.willResignActiveNotification, "window.tubeRemember?.()"),
                 // The delay lets WebKit's own pause happen first.
                 (UIApplication.didEnterBackgroundNotification, "setTimeout(() => window.tubeResume?.(), 500)"),
+                (UIApplication.didBecomeActiveNotification, "window.tubeReturn?.()"),
             ]
             observers = calls.map { name, script in
                 NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in

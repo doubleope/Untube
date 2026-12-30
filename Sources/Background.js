@@ -28,6 +28,12 @@
         if (wasPlaying && video?.paused) video.play();
     };
 
+    // Coming back to the app brings the floating video back too, as the YouTube app does.
+    window.tubeReturn = () => {
+        const video = document.querySelector('video');
+        if (video?.webkitPresentationMode === 'picture-in-picture') setMode?.call(video, 'inline');
+    };
+
     // Picture-in-picture only starts while the app is on screen: leaving it is too late.
     window.tubePictureInPicture = () => {
         const video = document.querySelector('video');
