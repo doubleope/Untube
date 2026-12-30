@@ -2,22 +2,13 @@
 
 # Untube
 
-A calmer YouTube for iPhone. It shows YouTube's own mobile site in a web view, takes out what pulls you in, and adds what the site lacks compared to an app.
+A calmer YouTube for iPhone. It works much like the YouTube app, without the parts that pull you in:
 
-**Taken out**
 - The home feed. Home is a search field and the video you were last watching
 - Shorts. One you open anyway plays as an ordinary video
 - Suggestions under, over and after videos, and autoplay
 
-**Added**
-- A miniplayer that you swipe down to and drag around
-- Background audio and picture-in-picture
-- A queue, with Play next and Add to queue in every video's menu
-- Fullscreen by turning the phone or swiping, and double tap to skip 10 seconds
-- Lists that stay where you left them, and tabs that switch at once
-- A button that opens the video in the YouTube app, to download it there
-
-Signing in works as on the site. Untube does not block ads, and it has no server and no tracking of its own.
+Underneath, it is YouTube's own mobile site in a web view, so signing in works as it does there. Untube does not block ads, and it has no server and no tracking of its own.
 
 ## Building it
 
