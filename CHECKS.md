@@ -13,6 +13,7 @@ Open m.youtube.com at a phone size, put each page in the state shown, and confir
 | Home | `[tab-identifier="FEwhat_to_watch"]`, `ytm-rich-grid-renderer`, `ytm-feed-filter-chip-bar-renderer` | hiding the feed |
 | Any page | `ytm-pivot-bar-renderer`, `ytm-pivot-bar-item-renderer` containing `pivot-w2w`, `pivot-subs`, `pivot-you`, `pivot-shorts` | bottom tabs, hiding Shorts |
 | Any page with Shorts | `ytm-reel-shelf-renderer`, `ytm-shorts-lockup-view-model`, `a[href^="/shorts/"]` | hiding Shorts |
+| Video page | `ytm-watch` | showing a video opened from a list |
 | Watch page | `#movie_player` with `getVideoData`, `getPlayerState`, `unMute`; class `ad-showing` during ads | queue, fullscreen |
 | Watch page | `#player-container-id` | fullscreen, swipes, miniplayer |
 | Watch page | `[section-identifier="related-items"]` | hiding suggestions |
@@ -56,6 +57,7 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Miniplayer | Browse, tap it, close it | Keeps playing, expands, closes |
 | Background | Leave the app while playing | Audio continues |
 | List kept under a video | Scroll results down, open a video, then swipe it down, or swipe from the left edge | The list is where it was left |
+| Quick video start | Tap a video in a list | It plays in about half a second. Around two seconds means the site stopped taking the `navigate` event in `Open.js` and the reload took over |
 | Under the miniplayer | Search, open a video, wait, swipe it down | The results are already there, no reload |
 | Reopened miniplayer | Swipe down, go to You, tap the miniplayer, swipe down | Back on You, as it was left |
 | Return from picture-in-picture | Swipe up to float the video, then reopen the app | The video is back in the player and still playing |

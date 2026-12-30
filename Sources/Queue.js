@@ -46,9 +46,8 @@
         sessionStorage.setItem('tubeSound', 'on');
         location.assign('/watch?v=' + video.id);
     };
-    // The site starts a freshly loaded video muted.
-    if (sessionStorage.getItem('tubeSound')) {
-        sessionStorage.removeItem('tubeSound');
+    // The site starts a video muted when nothing was tapped on its page.
+    window.tubeUnmute = () => {
         const timer = setInterval(() => {
             const player = document.getElementById('movie_player');
             if (player?.getPlayerState?.() !== 1) return;
@@ -56,6 +55,10 @@
             clearInterval(timer);
         }, 200);
         setTimeout(() => clearInterval(timer), 15000);
+    };
+    if (sessionStorage.getItem('tubeSound')) {
+        sessionStorage.removeItem('tubeSound');
+        window.tubeUnmute();
     }
 
     window.addEventListener('ended', event => {

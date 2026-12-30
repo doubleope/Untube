@@ -169,7 +169,7 @@ final class PlayerContainer: UIView {
                                  in: nil, in: .page) { result in
             if (try? result.get()) as? Bool != true { give() }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if page.url?.path != "/watch" { give() } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { if page.url?.path != "/watch" { give() } }
     }
 
     private func cover(with page: WKWebView) {
