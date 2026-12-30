@@ -24,12 +24,19 @@ final class PlayerContainer: UIView {
     /// Loaded pages out of sight. While `main` shows a video, the current tab's entry is the page
     /// that led to it, ready for the video to be swiped down.
     private var parked: [String: (webView: WKWebView, since: Date)] = [:]
+    /// A page loaded ahead, for a video tapped in a list to open in.
+    private var spare: WKWebView?
+    private var opening: NSKeyValueObservation?
+    /// The pages videos opened in that way, over the list they were tapped in.
+    private let overLists = NSHashTable<WKWebView>.weakObjects()
     private let home: URL
     private var pageObservation: NSKeyValueObservation?
     private var goingBack = false
     private let makeWebView: (URL?) -> WKWebView
 
-    var webViews: [WKWebView] { [main] + parked.values.map(\.webView) + (mini.map { [$0.webView] } ?? []) }
+    var webViews: [WKWebView] {
+        [main] + parked.values.map(\.webView) + (mini.map { [$0.webView] } ?? []) + (spare.map { [$0] } ?? [])
+    }
 
     init(home: URL, makeWebView: @escaping (URL?) -> WKWebView) {
         self.home = home
@@ -44,6 +51,10 @@ final class PlayerContainer: UIView {
             self?.main.callAsyncJavaScript("window.tubeTap?.(path)", arguments: ["path": path], in: nil, in: .page)
         }
         preload()
+        stock()
+        let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(dragBack))
+        edge.edges = .left
+        addGestureRecognizer(edge)
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -52,6 +63,7 @@ final class PlayerContainer: UIView {
         super.layoutSubviews()
         main.frame = bounds
         parked.values.forEach { $0.webView.frame = bounds }
+        spare?.frame = bounds
         let height = tabBar.sizeThatFits(bounds.size).height
         tabBar.frame = CGRect(x: 0, y: bounds.height - height, width: bounds.width, height: height)
     }
@@ -97,6 +109,11 @@ final class PlayerContainer: UIView {
     /// The site swaps a page for the one before at once, so a picture of it slides off instead,
     /// as screens do in the YouTube app.
     func goBack() {
+        // Its own history leads to the spare's empty start, not to the list it covers.
+        if coversList {
+            uncoverList()
+            return
+        }
         guard !goingBack else { return }
         goingBack = true
         let page = main
@@ -122,6 +139,103 @@ final class PlayerContainer: UIView {
     func forgetTabs() {
         parked.values.forEach { discard($0.webView) }
         parked = [:]
+        spare.map(discard)
+        spare = nil
+        stock()
+    }
+
+    /// Opens a tapped video over the page it was tapped in, which is left untouched.
+    func open(_ href: String) {
+        guard opening == nil else { return }
+        guard let page = spare, !page.isLoading else {
+            main.evaluateJavaScript("window.tubeOpenHere?.()")
+            return
+        }
+        spare = nil
+        page.setAllMediaPlaybackSuspended(false)
+        let give = { [weak self] in
+            guard let self, opening != nil else { return }
+            opening = nil
+            discard(page)
+            main.evaluateJavaScript("window.tubeOpenHere?.()")
+            stock()
+        }
+        opening = page.observe(\.url) { [weak self] _, _ in
+            MainActor.assumeIsolated {
+                if page.url?.path == "/watch" { self?.cover(with: page) }
+            }
+        }
+        page.callAsyncJavaScript("return window.tubeOpen?.(href) ?? false", arguments: ["href": href],
+                                 in: nil, in: .page) { result in
+            if (try? result.get()) as? Bool != true { give() }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if page.url?.path != "/watch" { give() } }
+    }
+
+    private func cover(with page: WKWebView) {
+        guard opening != nil else { return }
+        opening = nil
+        close()
+        main.setAllMediaPlaybackSuspended(true)
+        park(main, in: tab)
+        overLists.add(page)
+        page.frame = bounds
+        page.transform = CGAffineTransform(translationX: 0, y: bounds.height)
+        insertSubview(page, belowSubview: tabBar)
+        // Both stay in view while one slides over the other.
+        main = page
+        UIView.animate(withDuration: 0.3, delay: 0, options: .curveEaseOut) { page.transform = .identity }
+        // The video gets the connection first.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.stock() }
+    }
+
+    private func stock() {
+        guard spare == nil else { return }
+        let page = makeWebView(home)
+        page.setAllMediaPlaybackSuspended(true)
+        page.frame = bounds
+        insertSubview(page, at: 0)
+        spare = page
+    }
+
+    private var coversList: Bool {
+        overLists.contains(main) && main.url?.path == "/watch" && main.backForwardList.backList.count <= 1
+            && parked[tab] != nil
+    }
+
+    override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        // Sideways, the video is fullscreen.
+        !(gesture is UIScreenEdgePanGestureRecognizer) || (coversList && bounds.height > bounds.width)
+    }
+
+    @objc private func dragBack(_ gesture: UIScreenEdgePanGestureRecognizer) {
+        let moved = max(0, gesture.translation(in: self).x)
+        switch gesture.state {
+        case .began:
+            if let under = parked[tab]?.webView { insertSubview(under, belowSubview: main) }
+        case .changed:
+            main.transform = CGAffineTransform(translationX: moved, y: 0)
+        case .ended where moved > bounds.width / 3 || gesture.velocity(in: self).x > 500:
+            uncoverList()
+        default:
+            UIView.animate(withDuration: 0.2) { self.main.transform = .identity }
+        }
+    }
+
+    private func uncoverList() {
+        guard let under = parked[tab]?.webView else { return }
+        let video = main
+        insertSubview(under, belowSubview: video)
+        UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
+            video.transform = CGAffineTransform(translationX: self.bounds.width, y: 0)
+        } completion: { _ in
+            guard video === self.main else { return }
+            self.parked[self.tab] = nil
+            under.setAllMediaPlaybackSuspended(false)
+            self.returnTab = nil
+            self.main = under
+            self.discard(video)
+        }
     }
 
     private func park(_ webView: WKWebView, in path: String) {
@@ -134,14 +248,16 @@ final class PlayerContainer: UIView {
         mainObservation = page.observe(\.url, options: .initial) { [weak self] _, _ in
             MainActor.assumeIsolated {
                 guard let self, page === self.main, let path = page.url?.path else { return }
+                // The web view's own swipe would go to the spare's empty start.
+                page.allowsBackForwardNavigationGestures = !self.coversList
                 guard path == "/watch" else {
                     // This page is now the one to come back to.
                     if let old = self.parked.removeValue(forKey: self.tab) { self.discard(old.webView) }
                     self.returnTab = nil
                     return
                 }
-                // The video gets the connection first.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.prepare(behind: page) }
+                // Once `main` is settled, which it is not yet when this runs from its `didSet`.
+                DispatchQueue.main.async { self.prepare(behind: page) }
             }
         }
     }
