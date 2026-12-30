@@ -19,6 +19,7 @@ Open m.youtube.com at a phone size, put each page in the state shown, and confir
 | Watch page | `[section-identifier="related-items"]` | hiding suggestions |
 | Player controls showing | `button.ytwAutonavToggleButtonHost[aria-pressed]` | autoplay off |
 | Player controls showing | `.player-controls-middle-core-buttons`, `.player-middle-controls-prev-next-button` (next is last), their `aria-disabled` and `icon-disable` | previous and next follow the queue, greying out |
+| Player controls showing | `#player-control-overlay.fadein`, `.player-controls-background`, `player-middle-controls`, and the `mweb_enable_click_to_play_pause` flag in `ytcfg` | only the play button pauses, double tap beside it |
 | Under the video | `.ytCompactifyVideoActionBarViewModelActionButtons`, `yt-overflow-menu-button-view-model`, `.ytCompactifyVideoActionBarViewModelUnmeasured` (only while measuring) | download button, tappable buttons |
 | Under the video | `ytm-slim-video-metadata-section-renderer`, `button[aria-label="More actions"]` | queue from the watch page |
 | Video card | `button[aria-label="Action menu"]`, a `/watch?` link, `h3` or `h4` | queue from a card |
@@ -54,6 +55,9 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Queue survives | Restart the app | Same queue |
 | Clear | Tap Clear in the list | List and bar go away |
 | Fullscreen | Button, double tap, gear, rotate | Fills the screen, skips 10 s, menu stays in fullscreen |
+| Taps | With the controls showing, tap just beside the play button, then the button | The first only hides the controls, the button pauses |
+| Double tap | Double tap just left, then just right of the middle, upright and in fullscreen | It skips back, then forward, and never pauses or changes video |
+| Quick skips | At 1080p, double tap back, then forward | It carries on at once with no pause. It can land a few seconds off 10, on the nearest complete picture |
 | Swipes | Down on the video, then up | Miniplayer, then picture-in-picture |
 | Miniplayer | Browse, tap it, close it | Keeps playing, expands, closes |
 | Background | Leave the app while playing | Audio continues |
