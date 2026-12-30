@@ -28,6 +28,7 @@ final class PlayerContainer: UIView {
         didSet { tabBar.selected = tab }
     }
     private let tabBar = TabBar()
+    private let cover = Opening()
     /// Loaded pages out of sight. While `main` shows a video, the current tab's entry is the page
     /// that led to it, ready for the video to be swiped down.
     private var parked: [String: (webView: WKWebView, since: Date)] = [:]
@@ -54,6 +55,8 @@ final class PlayerContainer: UIView {
         backgroundColor = YouTubeView.pageColor
         addSubview(main)
         addSubview(tabBar)
+        addSubview(cover)
+        awaitHome()
         follow()
         tabBar.onTap = { [weak self] path in
             self?.main.callAsyncJavaScript("window.tubeTap?.(path)", arguments: ["path": path], in: nil, in: .page)
@@ -77,10 +80,24 @@ final class PlayerContainer: UIView {
         // Turned sideways, the video is somewhere else.
         if bounds.width > bounds.height { flight?.end() }
         main.frame = bounds
+        cover.frame = bounds
         parked.values.forEach { $0.webView.frame = bounds }
         spare?.frame = bounds
         let height = tabBar.sizeThatFits(bounds.size).height
         tabBar.frame = CGRect(x: 0, y: bounds.height - height, width: bounds.width, height: height)
+    }
+
+    /// Lifts the opening animation once Home has loaded, or after a while without it, as offline.
+    private func awaitHome(tries: Int = 300) {
+        main.evaluateJavaScript("window.tubeHomeReady?.()") { [weak self] result, _ in
+            guard let self else { return }
+            let isReady = result as? Bool == true
+            if isReady || tries == 0 || !([nil, "", "/"].contains(main.url?.path)) {
+                cover.end(homeIsReady: isReady)
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.033) { [weak self] in self?.awaitHome(tries: tries - 1) }
+            }
+        }
     }
 
     func showTabs(_ paths: [String]) {

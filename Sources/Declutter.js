@@ -104,6 +104,18 @@
         }
     }).observe(document, { childList: true, subtree: true });
 
+    // For the app's opening animation, which lasts until Home is there to be seen. Being in the page is
+    // not enough: until the next frame is drawn, the site's gray placeholders are still on screen.
+    let drawn;
+    window.tubeHomeReady = () => {
+        if (drawn === undefined && card.isConnected && card.getBoundingClientRect().width > 0
+            && document.querySelector('.topbar-button-search-button')) {
+            drawn = false;
+            requestAnimationFrame(() => requestAnimationFrame(() => { drawn = true; }));
+        }
+        return drawn === true;
+    };
+
     // YouTube changes pages without reloading, so the path is tracked for the home-only rules.
     const update = () => {
         const short = location.pathname.match(/^\/shorts\/([\w-]+)/);

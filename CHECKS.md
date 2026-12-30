@@ -32,6 +32,7 @@ Open m.youtube.com at a phone size, put each page in the state shown, and confir
 | Playlist page | `.mobile-topbar-back-arrow` | back slide |
 | Video cards | an `img` with the video's ID in its address, near the link | thumbnail moving into the player |
 | Colors | reds in the site's stylesheets, `path[fill="#FF0033"]` and `lottie-component` | dark blue in place of red |
+| Opening animation | `.topbar-button-search-button` | knowing that Home has loaded |
 | Player | `getVideoData()` on `#movie_player`, class `ad-showing` | last video on Home |
 | Opening a channel | event `navigate` with `webPageType` `WEB_PAGE_TYPE_CHANNEL` | channel in the page under the video |
 | Page change | events `state-navigatestart`, `state-navigateend` | slides, queue, going back to a list |
@@ -46,6 +47,7 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Feature | Do | Expect |
 |---|---|---|
 | Home | Open the app | Logo and search field, no feed |
+| Opening animation | Close the app fully and open it, then again in airplane mode | The logo flattens into a gray bar with a triangle on its left, with no jump, flash or gray boxes. Blue fills it from the left, nearly to the end from the second start on. The bar snaps shut the moment Home is there, which can be tapped right away. Offline it goes away after about 10 seconds |
 | Colors | Look at the logo, the seek bar, watched bars on thumbnails, a live badge, then like a video and subscribe | Dark blue, no red anywhere but error labels, age ratings and pictures |
 | Status bar | Look at home, search and a video page, then fullscreen | No line between it and the page. Fullscreen is black around the video |
 | Shorts | Search a popular topic | No Shorts shelf, tab or result |

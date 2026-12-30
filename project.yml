@@ -14,7 +14,11 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: Launch
+          # A plain file, as iOS keeps showing the old picture after one in the asset catalog changes.
+          UIImageName: LaunchLogo
+        UIUserInterfaceStyle: Dark
         UIBackgroundModes: [audio]
         NSMicrophoneUsageDescription: Untube uses the microphone for YouTube's voice search.
         NSSpeechRecognitionUsageDescription: Untube uses speech recognition for YouTube's voice search.
