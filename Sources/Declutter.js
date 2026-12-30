@@ -38,6 +38,10 @@
 
         /* With the suggestions gone, there is nothing under the comments to divide them from. */
         ytm-single-column-watch-next-results-renderer ytm-item-section-renderer { border-bottom: 0 !important; }
+        /* The glow around a video reaches the top of the page. It fades out behind the header so
+           that it does not stop short at the status bar. */
+        ytm-mobile-topbar-renderer.sticky-player {
+            background-image: linear-gradient(#0f0f0f, transparent) !important; }
         /* The playlist's "Next" bar, lifted off the bottom edge. */
         ytm-playlist-panel-entry-point { bottom: 48px !important; }
 

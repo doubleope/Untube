@@ -50,7 +50,7 @@ final class PlayerContainer: UIView {
         self.makeWebView = makeWebView
         main = makeWebView(home)
         super.init(frame: .zero)
-        backgroundColor = .black
+        backgroundColor = YouTubeView.pageColor
         addSubview(main)
         addSubview(tabBar)
         follow()

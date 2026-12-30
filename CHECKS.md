@@ -15,6 +15,7 @@ Open m.youtube.com at a phone size, put each page in the state shown, and confir
 | Any page with Shorts | `ytm-reel-shelf-renderer`, `ytm-shorts-lockup-view-model`, `a[href^="/shorts/"]` | hiding Shorts |
 | Video page | `ytm-watch` | showing a video opened from a list |
 | Watch page | `#movie_player` with `getVideoData`, `getPlayerState`, `unMute`; class `ad-showing` during ads | queue, fullscreen |
+| Watch page | `ytm-mobile-topbar-renderer.sticky-player` over `ytm-cinematic-container-renderer` | fading the glow at the status bar |
 | Watch page | `#player-container-id` | fullscreen, swipes, miniplayer |
 | Watch page | `[section-identifier="related-items"]` | hiding suggestions |
 | Player controls showing | `button.ytwAutonavToggleButtonHost[aria-pressed]` | autoplay off |
@@ -41,6 +42,7 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Feature | Do | Expect |
 |---|---|---|
 | Home | Open the app | Logo and search field, no feed |
+| Status bar | Look at home, search and a video page, then fullscreen | No line between it and the page. Fullscreen is black around the video |
 | Shorts | Search a popular topic | No Shorts shelf, tab or result |
 | Suggestions | Open a video, scroll down | Comments, no suggested videos |
 | Autoplay | Let a short video end, queue empty | It stays on that video |

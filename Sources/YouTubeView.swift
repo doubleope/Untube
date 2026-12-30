@@ -3,6 +3,8 @@ import WebKit
 
 struct YouTubeView: UIViewRepresentable {
     @Binding var isFullscreen: Bool
+    /// YouTube's own background in its dark theme, #0f0f0f.
+    static let pageColor = UIColor(white: 15 / 255, alpha: 1)
     private static let home = URL(string: "https://m.youtube.com")!
 
     func makeCoordinator() -> Coordinator { Coordinator(isFullscreen: $isFullscreen) }
@@ -47,7 +49,7 @@ struct YouTubeView: UIViewRepresentable {
         webView.allowsBackForwardNavigationGestures = true
         webView.isOpaque = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.backgroundColor = .black
+        webView.backgroundColor = pageColor
         if let url { webView.load(URLRequest(url: url)) }
         return webView
     }

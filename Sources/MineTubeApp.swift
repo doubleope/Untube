@@ -9,7 +9,8 @@ struct MineTubeApp: App {
         WindowGroup {
             YouTubeView(isFullscreen: $isFullscreen)
                 .ignoresSafeArea(edges: isFullscreen ? .all : .bottom)
-                .background(Color.black)
+                // The status bar shows this, so it matches the page below it.
+                .background(isFullscreen ? Color.black : Color(YouTubeView.pageColor))
                 .statusBarHidden(isFullscreen)
                 .persistentSystemOverlays(isFullscreen ? .hidden : .automatic)
                 .preferredColorScheme(.dark)
