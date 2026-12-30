@@ -1,6 +1,6 @@
 # Checks
 
-What MineTube relies on from m.youtube.com, and how to tell each feature still works. A new feature gets a line in both tables.
+What Untube relies on from m.youtube.com, and how to tell each feature still works. A new feature gets a line in both tables.
 
 ## Quick check (browser, no simulator)
 

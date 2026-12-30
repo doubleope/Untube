@@ -10,20 +10,21 @@ targets:
     info:
       path: Info.plist
       properties:
-        CFBundleDisplayName: MineTube
+        CFBundleDisplayName: Untube
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
-        NSMicrophoneUsageDescription: MineTube uses the microphone for YouTube's voice search.
-        NSSpeechRecognitionUsageDescription: MineTube uses speech recognition for YouTube's voice search.
+        NSMicrophoneUsageDescription: Untube uses the microphone for YouTube's voice search.
+        NSSpeechRecognitionUsageDescription: Untube uses speech recognition for YouTube's voice search.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
     settings:
       base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PRODUCT_BUNDLE_IDENTIFIER: com.motrand.Tube
         DEVELOPMENT_TEAM: T4GC8FGKJ7
         CODE_SIGN_STYLE: Automatic
