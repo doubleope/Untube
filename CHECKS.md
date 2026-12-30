@@ -49,6 +49,7 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Queue list | Tap the bar, drag a row by its handle, remove one, pick one | Order and list update, current video highlighted, pick plays with sound |
 | Queue advance | Let the video end | Next queued video plays with sound, both stay in the list |
 | Previous and next | Show the controls, tap each | They move through the queue |
+| Queue in fullscreen | In fullscreen, tap next, then leave fullscreen | It stays fullscreen on the new video, and the page is not dimmed afterwards |
 | Nothing next | Empty queue, or last video in it | Next is greyed out, bar says "End of queue" |
 | Queue survives | Restart the app | Same queue |
 | Clear | Tap Clear in the list | List and bar go away |
@@ -57,7 +58,7 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Miniplayer | Browse, tap it, close it | Keeps playing, expands, closes |
 | Background | Leave the app while playing | Audio continues |
 | List kept under a video | Scroll results down, open a video, then swipe it down, or swipe from the left edge | The list is where it was left |
-| Quick video start | Tap a video in a list | It plays in about half a second. Around two seconds means the site stopped taking the `navigate` event in `Open.js` and the reload took over |
+| Quick video start | Tap a video in a list, or next in the queue | It usually plays in about half a second. Around two seconds means the site stopped taking the `navigate` event in `Open.js` and the reload took over |
 | Under the miniplayer | Search, open a video, wait, swipe it down | The results are already there, no reload |
 | Reopened miniplayer | Swipe down, go to You, tap the miniplayer, swipe down | Back on You, as it was left |
 | Return from picture-in-picture | Swipe up to float the video, then reopen the app | The video is back in the player and still playing |

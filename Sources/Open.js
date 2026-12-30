@@ -33,25 +33,41 @@
         };
         window.dispatchEvent(new CustomEvent('navigate', { detail: { href, params: {}, endpoint } }));
     };
+    let timer = null;
+    // Goes to a video without loading the page again, and calls `done` once `ready` says it is there.
+    window.tubeGo = (href, ready, done) => {
+        // A video skipped before it arrived must not be loaded later on.
+        clearInterval(timer);
+        const id = new URL(href, location.origin).searchParams.get('v');
+        const start = performance.now();
+        let arrived = false;
+        navigate(href);
+        timer = setInterval(() => {
+            const here = location.pathname === '/watch' && new URLSearchParams(location.search).get('v') === id;
+            const waited = performance.now() - start;
+            if (here && ready()) {
+                clearInterval(timer);
+                done?.();
+            } else if (arrived && !here) {
+                // Left again before it was ready.
+                clearInterval(timer);
+            } else if (waited > (here ? 5000 : 700)) {
+                // The site no longer takes the event, so the video is loaded from scratch.
+                clearInterval(timer);
+                sessionStorage.setItem('tubeSound', '1');
+                here ? location.reload() : location.assign(href);
+            }
+            arrived = here;
+        }, 50);
+    };
     window.tubeOpen = href => {
         const root = document.documentElement;
         // The start page is hidden so that it is not what slides up.
         root.style.visibility = 'hidden';
-        navigate(href);
-        const start = performance.now();
-        const timer = setInterval(() => {
-            const waited = performance.now() - start;
-            if (document.querySelector('ytm-watch')) {
-                clearInterval(timer);
-                root.style.visibility = '';
-                window.tubeUnmute?.();
-            } else if (waited > (location.pathname === '/watch' ? 3000 : 700)) {
-                // The site no longer takes the event, so the video is loaded from scratch.
-                clearInterval(timer);
-                sessionStorage.setItem('tubeSound', '1');
-                location.pathname === '/watch' ? location.replace(href) : location.assign(href);
-            }
-        }, 50);
+        window.tubeGo(href, () => document.querySelector('ytm-watch'), () => {
+            root.style.visibility = '';
+            window.tubeUnmute?.();
+        });
         return true;
     };
 })();

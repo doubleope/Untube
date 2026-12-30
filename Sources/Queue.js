@@ -39,12 +39,12 @@
         write(queue);
     };
 
-    // A full load: moving from one video to another through the site's router leaves the page blank
-    // in this web view.
     const open = video => {
         localStorage.setItem('tubeAt', video.id);
-        sessionStorage.setItem('tubeSound', 'on');
-        location.assign('/watch?v=' + video.id);
+        const player = () => document.getElementById('movie_player');
+        window.tubeGo('/watch?v=' + video.id,
+            () => document.querySelector('ytm-watch') && player()?.getVideoData?.().video_id === video.id,
+            window.tubeUnmute);
     };
     // The site starts a video muted when nothing was tapped on its page.
     window.tubeUnmute = () => {
@@ -56,6 +56,10 @@
         }, 200);
         setTimeout(() => clearInterval(timer), 15000);
     };
+    window.addEventListener('popstate', () => {
+        const player = document.getElementById('movie_player');
+        if (watching() && player?.getPlayerState?.() > 0 && !player.isMuted()) window.tubeUnmute();
+    }, true);
     if (sessionStorage.getItem('tubeSound')) {
         sessionStorage.removeItem('tubeSound');
         window.tubeUnmute();

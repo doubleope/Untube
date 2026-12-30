@@ -20,6 +20,9 @@
         [data-tube-fullscreen] .html5-video-container { width: 100% !important; height: 100% !important;
             padding: 0 !important; margin: 0 !important; transform: none !important; }
         /* Menus such as the gear's open over the video. */
+        /* The site leaves the glow around a fullscreen video in place, over the page, when the
+           video changed while fullscreen. */
+        html:not(:has([data-tube-fullscreen])) ytm-cinematic-container-renderer.fullscreen { display: none !important; }
         html:has([data-tube-fullscreen]) bottom-sheet-container { z-index: 2147483647 !important; }
         /* The "More videos" suggestions that come up with the controls. */
         ytm-fullscreen-related-videos-entry-point-view-model, .ytmFullscreenRelatedVideosEntryPointViewModelHost,
