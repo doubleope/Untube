@@ -96,6 +96,10 @@ struct YouTubeView: UIViewRepresentable {
                     MainActor.assumeIsolated { self?.container?.webViews.forEach { $0.evaluateJavaScript(script) } }
                 }
             }
+            // Something may have been watched on another device in the meantime.
+            observers.append(NotificationCenter.default.addObserver(
+                forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main
+            ) { [weak self] _ in MainActor.assumeIsolated { self?.container?.readLast() } })
         }
 
         // The interface is locked to one orientation at a time, so turning the phone has to be

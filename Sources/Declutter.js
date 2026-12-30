@@ -57,7 +57,12 @@
         .tube-search .tube-last { display: flex; gap: 12px; margin-top: 28px; border-radius: 12px;
             overflow: hidden; background: #1a1a1a; color: #f1f1f1; text-decoration: none; }
         .tube-search .tube-last[hidden] { display: none; }
-        .tube-last img { flex: none; width: 142px; height: 80px; object-fit: cover; background: #272727; }
+        .tube-search .tube-last-picture { display: block; position: relative; flex: none; width: 142px; height: 80px; }
+        .tube-last img { display: block; width: 100%; height: 100%; object-fit: cover; background: #272727; }
+        .tube-search .tube-last-bar { display: block; position: absolute; inset: auto 0 0; height: 4px;
+            background: rgba(255, 255, 255, 0.3); }
+        .tube-search .tube-last-bar[hidden] { display: none; }
+        .tube-search .tube-last-bar div { display: block; height: 100%; background: #2b4e9e; }
         .tube-search .tube-last-text { flex: 1; min-width: 0; flex-direction: column; justify-content: center;
             gap: 3px; padding-right: 12px; }
         .tube-search .tube-last-text div { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden;

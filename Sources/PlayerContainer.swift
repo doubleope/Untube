@@ -10,6 +10,7 @@ final class PlayerContainer: UIView {
         didSet {
             // The bar follows whichever page is now in front.
             main.evaluateJavaScript("window.tubeReport?.()")
+            readLast()
             follow()
         }
     }
@@ -94,10 +95,16 @@ final class PlayerContainer: UIView {
             let isReady = result as? Bool == true
             if isReady || tries == 0 || !([nil, "", "/"].contains(main.url?.path)) {
                 cover.end(homeIsReady: isReady)
+                readLast()
             } else {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.033) { [weak self] in self?.awaitHome(tries: tries - 1) }
             }
         }
+    }
+
+    /// Has Home, if that is what is showing, look up the video last watched.
+    func readLast() {
+        main.evaluateJavaScript("window.tubeReadLast?.(); 0")
     }
 
     func showTabs(_ paths: [String]) {
@@ -565,6 +572,11 @@ final class PlayerContainer: UIView {
         webView.pauseAllMediaPlayback()
         webView.configuration.userContentController.removeAllScriptMessageHandlers()
         webView.removeFromSuperview()
+        guard webView.url?.path == "/watch" else { return }
+        // Kept a little longer, as a paused video tells YouTube where it stopped, which Home then asks for.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            withExtendedLifetime(webView) { self?.readLast() }
+        }
     }
 }
 
