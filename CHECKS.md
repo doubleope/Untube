@@ -55,6 +55,8 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Swipes | Down on the video, then up | Miniplayer, then picture-in-picture |
 | Miniplayer | Browse, tap it, close it | Keeps playing, expands, closes |
 | Background | Leave the app while playing | Audio continues |
+| Under the miniplayer | Search, open a video, wait, swipe it down | The results are already there, no reload |
+| Reopened miniplayer | Swipe down, go to You, tap the miniplayer, swipe down | Back on You, as it was left |
 | Return from picture-in-picture | Swipe up to float the video, then reopen the app | The video is back in the player and still playing |
 | Tabs | Tap each tab | Switches at once with a short rise |
 | Slides | Open a menu, comments, a playlist, search results, then back | Each slides in and out |
