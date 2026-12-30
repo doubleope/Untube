@@ -63,7 +63,8 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Shorts | Open a Short, for example from history | It opens as an ordinary video, with sound and without a reload |
 | Under the miniplayer | Search, open a video, wait, swipe it down | The results are already there, no reload |
 | Reopened miniplayer | Swipe down, go to You, tap the miniplayer, swipe down | Back on You, as it was left |
-| Moving the miniplayer | Drag it, let go, then open it and swipe it down again | It moves at once, glides a little when thrown and stays there, clear of the tab bar and the screen's edges, and goes back there |
+| Swiping to the miniplayer | Swipe the video down slowly, let go early, then again further, then flick it | Video and page follow the finger. Let go early it springs back, otherwise it shrinks into the corner |
+| Moving the miniplayer | Drag it, let go, then open it and swipe it down again | It moves at once, glides a little when thrown and stays there, clear of the tab bar and the screen's edges. The swipe down lands in the bottom right corner again |
 | Return from picture-in-picture | Swipe up to float the video, then reopen the app | The video is back in the player and still playing |
 | Tabs | Tap each tab | Switches at once with a short rise |
 | Slides | Open a menu, comments, a playlist, search results, then back | Each slides in and out |

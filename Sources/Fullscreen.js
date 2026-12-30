@@ -131,8 +131,15 @@
             const dx = point.clientX - start.clientX;
             const dy = point.clientY - start.clientY;
             // The direction is fixed by the first real movement, so a wandering finger stays put.
-            if (vertical === null && Math.hypot(dx, dy) > 24)
+            if (vertical === null && Math.hypot(dx, dy) > 24) {
                 vertical = Math.abs(dy) > Math.abs(dx) ? Math.sign(dy) : 0;
+                // The app moves the video along with the finger from here on.
+                if (vertical > 0 && !current) {
+                    const rect = document.getElementById('player-container-id').getBoundingClientRect();
+                    window.webkit.messageHandlers.fullscreen.postMessage(
+                        { x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+                }
+            }
             if (!vertical) return;
             // Kept from the page and from scrolling.
             event.stopImmediatePropagation();
@@ -144,11 +151,6 @@
             if (vertical < 0 && (!current || start.clientY > innerHeight * 2 / 3))
                 window.webkit.messageHandlers.fullscreen.postMessage('pip');
             else if (vertical > 0 && current) exit();
-            else if (vertical > 0) {
-                const rect = document.getElementById('player-container-id').getBoundingClientRect();
-                window.webkit.messageHandlers.fullscreen.postMessage(
-                    { x: rect.x, y: rect.y, width: rect.width, height: rect.height });
-            }
         }, { capture: true, passive: false });
     }
 

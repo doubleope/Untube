@@ -17,8 +17,12 @@ final class PlayerContainer: UIView {
     /// The tab a video was reopened over, which swiping it down again goes back to.
     private var returnTab: String?
     private var mini: MiniPlayer?
-    /// Where the miniplayer was last dropped, which the next one goes back to.
-    private var miniCenter: CGPoint?
+    /// Follows every finger, for the page to hand a swipe down on its video over to.
+    private lazy var swipe = PromptPan(target: self, action: #selector(followSwipe))
+    /// How far the finger had gone when the page handed it over, while such a swipe lasts.
+    private var handedOver: CGFloat?
+    /// Dims the page behind, and holds a picture of the video's page that goes down with the video.
+    private var curtain: UIView?
     /// The tab `main` belongs to, and the pages of the others.
     private var tab = "/" {
         didSet { tabBar.selected = tab }
@@ -58,6 +62,11 @@ final class PlayerContainer: UIView {
         let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(dragBack))
         edge.edges = .left
         addGestureRecognizer(edge)
+        swipe.maximumNumberOfTouches = 1
+        swipe.cancelsTouchesInView = false
+        swipe.delaysTouchesEnded = false
+        swipe.delegate = self
+        addGestureRecognizer(swipe)
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -289,10 +298,19 @@ final class PlayerContainer: UIView {
         makeWebView(URL(string: path, relativeTo: home))
     }
 
+    /// Called as a swipe down on the video starts, which the video then follows.
     /// `video` is where the player sits within the web view.
     func minimize(video: CGRect) {
         guard mini == nil, video.width > 0, video.height > 0 else { return }
         let page = main
+        let curtain = UIView(frame: bounds)
+        if let picture = page.snapshotView(afterScreenUpdates: false) {
+            // The video itself moves separately.
+            let hole = UIView(frame: video)
+            hole.backgroundColor = .black
+            picture.addSubview(hole)
+            curtain.addSubview(picture)
+        }
         let player = MiniPlayer(webView: page, video: video, pageSize: bounds.size)
         player.tab = tab
         if let returnTab, parked[returnTab] != nil { tab = returnTab }
@@ -307,17 +325,73 @@ final class PlayerContainer: UIView {
 
         player.onExpand = { [weak self] in self?.expand() }
         player.onClose = { [weak self] in self?.close() }
-        player.onDrop = { [weak self] in self?.miniCenter = $0 }
         mini = player
+        self.curtain = curtain
+        addSubview(curtain)
         addSubview(player)
-        UIView.animate(withDuration: 0.3, delay: 0, options: .curveEaseInOut) {
-            // Clear of the tab bar.
-            let insets = UIEdgeInsets(top: self.safeAreaInsets.top, left: 8,
-                                      bottom: self.safeAreaInsets.bottom + 56, right: 8)
-            player.shrink(in: self.bounds.inset(by: insets), at: self.miniCenter)
-        }
-
+        // Clear of the tab bar.
+        player.area = bounds.inset(by: UIEdgeInsets(top: safeAreaInsets.top, left: 8,
+                                                    bottom: safeAreaInsets.bottom + 56, right: 8))
+        // Untouchable until it has arrived, as catching it halfway would leave it half shrunk.
+        player.isUserInteractionEnabled = false
         watchForNewVideo()
+
+        if swipe.state == .began || swipe.state == .changed {
+            handedOver = swipe.moved.y
+        } else {
+            // A flick can be over before the page has reported it.
+            settle(speed: 0)
+        }
+    }
+
+    @objc private func followSwipe(_ gesture: PromptPan) {
+        guard let handedOver, let mini else { return }
+        // The distance covered before the page handed it over is caught up with gradually.
+        let since = gesture.moved.y - handedOver
+        let down = gesture.moved.y - handedOver * min(1, max(0, 1 - since / 80))
+        let progress = min(1, max(0, down / mini.drop))
+        switch gesture.state {
+        case .began, .changed:
+            shrink(to: progress)
+        case .ended, .cancelled, .failed:
+            self.handedOver = nil
+            let speed = gesture.velocity(in: self).y
+            if speed > 300 || (speed > -300 && progress > 0.3) {
+                settle(speed: progress < 0.99 ? speed / (mini.drop * (1 - progress)) : 0)
+            } else {
+                expand()
+            }
+        default:
+            break
+        }
+    }
+
+    private func shrink(to progress: CGFloat) {
+        guard let mini else { return }
+        mini.shrink(to: progress)
+        // The list it uncovers brightens, and only late does the page itself fade, since two
+        // see-through pages of text over each other are a mess.
+        curtain?.backgroundColor = .black.withAlphaComponent(0.6 * (1 - progress))
+        curtain?.subviews.first?.transform = CGAffineTransform(translationX: 0, y: mini.drop * progress)
+        curtain?.subviews.first?.alpha = 1 - min(1, max(0, progress * 2 - 0.8))
+    }
+
+    /// Takes the video the rest of the way down. `speed` is in shares of that distance a second.
+    private func settle(speed: CGFloat) {
+        guard let player = mini else { return }
+        let spring = UISpringTimingParameters(dampingRatio: 1, initialVelocity: CGVector(dx: speed, dy: speed))
+        let animator = UIViewPropertyAnimator(duration: 0.4, timingParameters: spring)
+        animator.addAnimations { self.shrink(to: 1) }
+        animator.addCompletion { _ in
+            player.isUserInteractionEnabled = true
+            self.dropCurtain()
+        }
+        animator.startAnimation()
+    }
+
+    private func dropCurtain() {
+        curtain?.removeFromSuperview()
+        curtain = nil
     }
 
     private func watchForNewVideo() {
@@ -357,7 +431,8 @@ final class PlayerContainer: UIView {
         guard let player = mini else { return }
         pageObservation = nil
         UIView.animate(withDuration: 0.3, delay: 0, options: .curveEaseInOut) {
-            player.grow()
+            player.stop()
+            self.shrink(to: 0)
         } completion: { _ in
             let browser = self.main
             // What was showing stays loaded under the video. The video goes back to the tab it
@@ -375,6 +450,7 @@ final class PlayerContainer: UIView {
             self.insertSubview(self.main, belowSubview: self.tabBar)
             self.mini = nil
             player.removeFromSuperview()
+            self.dropCurtain()
         }
     }
 
@@ -382,6 +458,8 @@ final class PlayerContainer: UIView {
         guard let player = mini else { return }
         pageObservation = nil
         mini = nil
+        handedOver = nil
+        dropCurtain()
         player.removeFromSuperview()
         discard(player.webView)
     }
@@ -393,15 +471,19 @@ final class PlayerContainer: UIView {
     }
 }
 
+extension PlayerContainer: UIGestureRecognizerDelegate {
+    func gestureRecognizer(_ gesture: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { gesture === swipe }
+}
+
 private final class MiniPlayer: UIView {
     let webView: WKWebView
     var tab = "/"
     var onExpand: () -> Void = {}
     var onClose: () -> Void = {}
-    var onDrop: (CGPoint) -> Void = { _ in }
     private let video: CGRect
     /// The part of the screen it can be dragged around in.
-    private var area = CGRect.zero
+    var area = CGRect.zero
     /// Its center when the drag under way began.
     private var dragStart = CGPoint.zero
     private var glide: UIViewPropertyAnimator?
@@ -435,21 +517,29 @@ private final class MiniPlayer: UIView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    /// Goes to the bottom right corner of `area`, unless told where its center belongs.
-    func shrink(in area: CGRect, at center: CGPoint?) {
-        self.area = area
+    /// Where it shrinks to: the bottom right corner of `area`.
+    private var corner: CGRect {
         let width: CGFloat = 220
-        let scale = width / video.width
-        let size = CGSize(width: width, height: video.height * scale)
-        bounds.size = size
-        self.center = inside(center ?? CGPoint(x: area.maxX, y: area.maxY))
+        let height = video.height * width / video.width
+        return CGRect(x: area.maxX - width, y: area.maxY - height, width: width, height: height)
+    }
+    /// How far down that is.
+    var drop: CGFloat { corner.minY - video.minY }
+
+    /// From 0, over the video on its page, to 1, in the corner. Its top moves evenly in between.
+    func shrink(to progress: CGFloat) {
+        let between = { (from: CGFloat, to: CGFloat) in from + (to - from) * progress }
+        frame = CGRect(x: between(video.minX, corner.minX), y: between(video.minY, corner.minY),
+                       width: between(video.width, corner.width), height: between(video.height, corner.height))
+        let scale = bounds.width / video.width
         screen.transform = CGAffineTransform(scaleX: scale, y: scale)
-        screen.center = CGPoint(x: size.width / 2, y: size.height / 2)
-        layer.cornerRadius = 10
-        close.frame = CGRect(x: size.width - 36, y: 4, width: 32, height: 32)
+        screen.center = CGPoint(x: bounds.midX, y: bounds.midY)
+        layer.cornerRadius = 10 * progress
+        close.frame = CGRect(x: bounds.width - 36, y: 4, width: 32, height: 32)
         playPause.frame = CGRect(x: 4, y: 4, width: 32, height: 32)
-        close.alpha = 1
-        playPause.alpha = 1
+        // Only once it is nearly there.
+        close.alpha = max(0, progress * 4 - 3)
+        playPause.alpha = close.alpha
     }
 
     private func inside(_ center: CGPoint) -> CGPoint {
@@ -487,21 +577,12 @@ private final class MiniPlayer: UIView {
             glide.addAnimations { self.center = end }
             glide.startAnimation()
             self.glide = glide
-            onDrop(end)
         default:
             break
         }
     }
 
-    func grow() {
-        glide?.stopAnimation(true)
-        frame = video
-        screen.transform = .identity
-        screen.center = CGPoint(x: video.width / 2, y: video.height / 2)
-        layer.cornerRadius = 0
-        close.alpha = 0
-        playPause.alpha = 0
-    }
+    func stop() { glide?.stopAnimation(true) }
 
     private func set(_ button: UIButton, icon: String, label: String, action: @escaping () -> Void) {
         button.setImage(UIImage(systemName: icon), for: .normal)
