@@ -4,3 +4,5 @@
 - [ ] Watch together: a friend on Untube sees the same video, with play, pause and seeking in sync (try SharePlay first, which needs no server of our own)
 - [ ] A paused video can start again: pause it and leave the app within about a second, and it resumes playing. It should stay paused
 - [ ] The miniplayer's button can show pause when the video was already paused. It should show play
+- [ ] Open YouTube links in Untube from the share sheet: sharing a link and picking Untube opens its video. Needs Untube to take a link from another app first, through a URL scheme of its own
+- [ ] Open YouTube links in Untube from Safari: a Safari extension that passes them on, using the same URL scheme. With the YouTube app deleted, tapped links should land in Safari and so in Untube, but the download button needs that app. Links in other apps' own browsers may not work
