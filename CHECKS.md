@@ -31,6 +31,7 @@ Open m.youtube.com at a phone size, put each page in the state shown, and confir
 | Playlist video | `ytm-playlist-panel-entry-point button`, `.playlist-entrypoint-background-protection`, `.playlist-engagement-panel-header-close-button button` | playlist bar |
 | Playlist page | `.mobile-topbar-back-arrow` | back slide |
 | Video cards | an `img` with the video's ID in its address, near the link | thumbnail moving into the player |
+| Colors | reds in the site's stylesheets, `path[fill="#FF0033"]` and `lottie-component` | dark blue in place of red |
 | Player | `getVideoData()` on `#movie_player`, class `ad-showing` | last video on Home |
 | Opening a channel | event `navigate` with `webPageType` `WEB_PAGE_TYPE_CHANNEL` | channel in the page under the video |
 | Page change | events `state-navigatestart`, `state-navigateend` | slides, queue, going back to a list |
@@ -45,6 +46,7 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Feature | Do | Expect |
 |---|---|---|
 | Home | Open the app | Logo and search field, no feed |
+| Colors | Look at the logo, the seek bar, watched bars on thumbnails, a live badge, then like a video and subscribe | Dark blue, no red anywhere but error labels, age ratings and pictures |
 | Status bar | Look at home, search and a video page, then fullscreen | No line between it and the page. Fullscreen is black around the video |
 | Shorts | Search a popular topic | No Shorts shelf, tab or result |
 | Suggestions | Open a video, scroll down | Comments, no suggested videos |
