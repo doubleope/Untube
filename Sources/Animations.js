@@ -82,7 +82,8 @@
             window.removeEventListener('state-navigateend', arrived);
             clearTimeout(timeout);
             // Two frames, so that the page is on screen and not only in place.
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+            const show = () => requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+            Promise.resolve(window.tubePlaced?.()).then(show);
         };
         const timeout = setTimeout(arrived, 1000);
         window.addEventListener('state-navigateend', arrived);

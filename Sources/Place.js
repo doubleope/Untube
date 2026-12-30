@@ -1,0 +1,125 @@
+// Going back, the site builds the list again from its first results and leaves it at the top. This
+// returns to where it was left, by what was on screen, since a distance alone means nothing in a
+// list that is still loading.
+(() => {
+    const url = () => location.pathname + location.search;
+    const places = new Map();
+    let current = url();
+    let leaving = false;
+    let returning = null;
+    const style = document.createElement('style');
+    style.textContent = `
+        [data-tube-returning] ytm-app > .page-container { opacity: 0 !important; }
+        /* Only for a place so far down that it takes a while. */
+        [data-tube-returning]::after { content: ''; position: fixed; left: 50%; top: 50%; width: 32px; height: 32px;
+            margin: -19px; border-radius: 50%; border: 3px solid transparent; border-top-color: #aaa;
+            border-left-color: #aaa; animation: tube-spin 0.8s linear infinite, tube-late 0.4s step-end; }
+        @keyframes tube-late { from { opacity: 0; } }
+    `;
+
+    const nameOf = link => {
+        const { pathname, searchParams } = new URL(link.href);
+        return searchParams.get('v') || pathname;
+    };
+    const links = () => [...document.querySelectorAll('ytm-app > .page-container a[href^="/"]')];
+    const remember = () => {
+        if (leaving || returning || url() !== current || location.pathname === '/watch') return;
+        // At the top there is nothing to return to.
+        if (scrollY < 100) {
+            places.delete(current);
+            return;
+        }
+        const seen = links().filter(link => {
+            const { top, height } = link.getBoundingClientRect();
+            return height && top >= 48 && top < innerHeight;
+        });
+        // A channel can be all over a list, a video hardly ever.
+        const link = seen.find(link => link.pathname === '/watch') || seen[0];
+        if (link) places.set(current, { name: nameOf(link), top: link.getBoundingClientRect().top, y: scrollY });
+    };
+    let waiting = null;
+    window.addEventListener('scroll', () => {
+        clearTimeout(waiting);
+        waiting = setTimeout(remember, 100);
+    }, { passive: true });
+    // The site scrolls up before it leaves, which must not count.
+    window.addEventListener('navigate', () => {
+        remember();
+        leaving = true;
+        setTimeout(() => { leaving = false; }, 1000);
+    }, { capture: true });
+    const push = history.pushState;
+    history.pushState = function (...args) {
+        remember();
+        push.apply(this, args);
+        current = url();
+        leaving = false;
+        finish();
+    };
+    // The site can reword the address of the page it is on.
+    const replace = history.replaceState;
+    history.replaceState = function (...args) {
+        const same = url() === current;
+        replace.apply(this, args);
+        if (same) current = url();
+    };
+
+    const finish = () => {
+        if (!returning) return;
+        clearInterval(returning.timer);
+        document.documentElement.removeAttribute('data-tube-returning');
+        const { done } = returning;
+        returning = null;
+        done();
+    };
+    const goTo = place => {
+        finish();
+        if (!style.isConnected) document.documentElement.append(style);
+        document.documentElement.setAttribute('data-tube-returning', '');
+        const start = performance.now();
+        let found = 0;
+        const step = () => {
+            const passed = performance.now() - start;
+            // The page being left can show the same video.
+            if (!returning.arrived && passed < 1500) return;
+            // The same video can be in a list twice.
+            const [link] = links().filter(link => nameOf(link) === place.name && link.getBoundingClientRect().height)
+                .sort((a, b) => Math.abs(a.getBoundingClientRect().top + scrollY - place.y - place.top)
+                    - Math.abs(b.getBoundingClientRect().top + scrollY - place.y - place.top));
+            if (link) {
+                scrollBy(0, link.getBoundingClientRect().top - place.top);
+                found ||= passed;
+                document.documentElement.removeAttribute('data-tube-returning');
+                returning.done();
+                // The site still scrolls up once or twice, and rows above can change height.
+                if (passed - found > 500) finish();
+            } else if (passed > 5000) {
+                scrollTo(0, place.y);
+                finish();
+            } else {
+                // The end coming into view is what makes the site load more.
+                scrollTo(0, document.documentElement.scrollHeight);
+            }
+        };
+        returning = { timer: setInterval(step, 16), step };
+        returning.placed = new Promise(resolve => { returning.done = resolve; });
+    };
+    window.addEventListener('state-navigateend', () => {
+        if (!returning || returning.arrived) return;
+        returning.arrived = true;
+        returning.step();
+    });
+    window.tubePlaced = () => returning?.placed;
+    window.addEventListener('touchstart', () => {
+        if (returning && !document.documentElement.hasAttribute('data-tube-returning')) finish();
+    }, { capture: true, passive: true });
+    window.addEventListener('popstate', () => {
+        // Menus only change the hash.
+        if (url() === current) return;
+        clearTimeout(waiting);
+        current = url();
+        const place = places.get(current);
+        if (place && location.pathname !== '/watch') goTo(place);
+        else finish();
+    }, { capture: true });
+})();
