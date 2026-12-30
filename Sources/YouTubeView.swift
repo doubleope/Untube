@@ -152,8 +152,13 @@ struct YouTubeView: UIViewRepresentable {
                 if message.webView === container?.main { container?.select(tab: tab) }
                 return
             }
-            if let href = (message.body as? [String: String])?["watch"] {
-                if message.webView === container?.main { container?.open(href) }
+            let body = message.body as? [String: Any] ?? [:]
+            let side = { (name: String) in body[name] as? Double ?? 0 }
+            let rect = CGRect(x: side("x"), y: side("y"), width: side("width"), height: side("height"))
+            if let href = body["watch"] as? String {
+                // Without a picture there is nothing to move, and `rect` is empty.
+                let image = (body["image"] as? String).flatMap(URL.init)
+                if message.webView === container?.main { container?.open(href, thumbnail: rect, image: image) }
                 return
             }
             if let tabs = (message.body as? [String: [String]])?["bar"] {
@@ -161,17 +166,14 @@ struct YouTubeView: UIViewRepresentable {
                 return
             }
             // A channel tapped on a video's page, carrying where the video is too.
-            if let body = message.body as? [String: Any], let href = body["channel"] as? String {
+            if let href = body["channel"] as? String {
                 guard message.webView === container?.main, let detail = body["detail"] as? String else { return }
-                let side = { (name: String) in body[name] as? Double ?? 0 }
-                container?.visit(href, detail: detail, video: CGRect(
-                    x: side("x"), y: side("y"), width: side("width"), height: side("height")))
+                container?.visit(href, detail: detail, video: rect)
                 return
             }
             // A swipe down on the video, carrying where the video is on the page.
-            if let rect = message.body as? [String: Double], message.webView === container?.main {
-                container?.minimize(video: CGRect(x: rect["x"] ?? 0, y: rect["y"] ?? 0,
-                                                  width: rect["width"] ?? 0, height: rect["height"] ?? 0))
+            if message.body is [String: Double], message.webView === container?.main {
+                container?.minimize(video: rect)
                 return
             }
             guard let isFullscreen = message.body as? Bool, message.webView === container?.main else { return }

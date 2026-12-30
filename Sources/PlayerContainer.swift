@@ -34,6 +34,7 @@ final class PlayerContainer: UIView {
     /// A page loaded ahead, for a video tapped in a list to open in.
     private var spare: WKWebView?
     private var opening: NSKeyValueObservation?
+    private var flight: Flight?
     /// The pages videos opened in that way, over the list they were tapped in.
     private let overLists = NSHashTable<WKWebView>.weakObjects()
     private let home: URL
@@ -73,6 +74,8 @@ final class PlayerContainer: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        // Turned sideways, the video is somewhere else.
+        if bounds.width > bounds.height { flight?.end() }
         main.frame = bounds
         parked.values.forEach { $0.webView.frame = bounds }
         spare?.frame = bounds
@@ -90,6 +93,7 @@ final class PlayerContainer: UIView {
             return
         }
         returnTab = nil
+        flight?.end()
         main.setAllMediaPlaybackSuspended(true)
         park(main, in: tab)
         // Set before `main`, whose observer acts on the current tab's entry.
@@ -157,10 +161,14 @@ final class PlayerContainer: UIView {
     }
 
     /// Opens a tapped video over the page it was tapped in, which is left untouched.
-    func open(_ href: String) {
+    /// `thumbnail` is where its picture is in that page.
+    func open(_ href: String, thumbnail: CGRect, image: URL?) {
         guard opening == nil else { return }
+        flight?.end()
+        flight = Flight(from: thumbnail, image: image, of: main, into: self, under: tabBar)
+        flight?.onCovered = { [weak self] in self?.bringBackTabs() }
         guard let page = spare, !page.isLoading else {
-            main.evaluateJavaScript("window.tubeOpenHere?.()")
+            openInPlace()
             return
         }
         spare = nil
@@ -169,7 +177,7 @@ final class PlayerContainer: UIView {
             guard let self, opening != nil else { return }
             opening = nil
             discard(page)
-            main.evaluateJavaScript("window.tubeOpenHere?.()")
+            openInPlace()
             stock()
         }
         opening = page.observe(\.url) { [weak self] _, _ in
@@ -192,13 +200,47 @@ final class PlayerContainer: UIView {
         park(main, in: tab)
         overLists.add(page)
         page.frame = bounds
-        page.transform = CGAffineTransform(translationX: 0, y: bounds.height)
-        insertSubview(page, belowSubview: tabBar)
-        // Both stay in view while one slides over the other.
-        main = page
-        UIView.animate(withDuration: 0.3, delay: 0, options: .curveEaseOut) { page.transform = .identity }
+        if let flight {
+            // Behind the list at first, as it still shows its own start page.
+            insertSubview(page, belowSubview: main)
+            flight.onCovered = { [weak self, weak flight] in
+                guard let self else { return }
+                if let flight, main === page { insertSubview(page, belowSubview: flight.backdrop) }
+                bringBackTabs()
+            }
+            main = page
+            land(flight, on: page)
+        } else {
+            page.transform = CGAffineTransform(translationX: 0, y: bounds.height)
+            insertSubview(page, belowSubview: tabBar)
+            // Both stay in view while one slides over the other.
+            main = page
+            UIView.animate(withDuration: 0.3, delay: 0, options: .curveEaseOut) { page.transform = .identity }
+        }
         // The video gets the connection first.
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.stock() }
+    }
+
+    /// Opens the tapped video in the page it was tapped in.
+    private func openInPlace() {
+        main.evaluateJavaScript("window.tubeOpenHere?.()")
+        if let flight { land(flight, on: main) }
+    }
+
+    /// The flight fades the bar out. Whether there is one after it is up to the page.
+    private func bringBackTabs() {
+        showTabs([])
+        tabBar.alpha = 1
+        main.evaluateJavaScript("window.tubeReport?.()")
+    }
+
+    private func land(_ flight: Flight, on page: WKWebView) {
+        page.callAsyncJavaScript("await window.tubeShown?.()", in: nil, in: .page) { _ in
+            flight.reveal()
+            page.callAsyncJavaScript("await window.tubePlaying?.()", in: nil, in: .page) { _ in
+                flight.end(slowly: true)
+            }
+        }
     }
 
     private func stock() {
@@ -224,6 +266,7 @@ final class PlayerContainer: UIView {
         let moved = max(0, gesture.translation(in: self).x)
         switch gesture.state {
         case .began:
+            flight?.end()
             if let under = parked[tab]?.webView { insertSubview(under, belowSubview: main) }
         case .changed:
             main.transform = CGAffineTransform(translationX: moved, y: 0)
@@ -236,6 +279,7 @@ final class PlayerContainer: UIView {
 
     private func uncoverList() {
         guard let under = parked[tab]?.webView else { return }
+        flight?.end()
         let video = main
         insertSubview(under, belowSubview: video)
         UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
@@ -302,6 +346,7 @@ final class PlayerContainer: UIView {
     /// `video` is where the player sits within the web view.
     func minimize(video: CGRect) {
         guard mini == nil, video.width > 0, video.height > 0 else { return }
+        flight?.end()
         let page = main
         let curtain = UIView(frame: bounds)
         if let picture = page.snapshotView(afterScreenUpdates: false) {

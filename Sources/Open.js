@@ -10,11 +10,27 @@
         event.preventDefault();
         event.stopImmediatePropagation();
         tapped = event.target;
-        window.webkit.messageHandlers.fullscreen.postMessage({
-            // A Short opens as an ordinary video.
-            watch: link.getAttribute('href').replace(/^\/shorts\/([\w-]+).*/, '/watch?v=$1'),
-        });
+        // A Short opens as an ordinary video.
+        const watch = link.getAttribute('href').replace(/^\/shorts\/([\w-]+).*/, '/watch?v=$1');
+        window.webkit.messageHandlers.fullscreen.postMessage({ watch, ...thumbnail(link, watch) });
     }, { capture: true });
+    // The video's picture nearest to what was tapped, which can be its title.
+    const thumbnail = (link, href) => {
+        const id = new URL(href, location.origin).searchParams.get('v');
+        for (let around = link; around && around !== document.body; around = around.parentElement) {
+            for (const image of around.querySelectorAll('img')) {
+                const { x, y, width, height } = image.getBoundingClientRect();
+                if (width < 90 || height < 50 || !image.src.includes(`/${id}/`)) continue;
+                // A preview playing over it is what should go on to the player, not its picture.
+                const previewed = [...document.querySelectorAll('video')].some(video => {
+                    const box = video.getBoundingClientRect();
+                    return !video.paused && box.height && Math.abs(box.y - y) < 20;
+                });
+                return { ...(!previewed && { image: image.currentSrc || image.src }), x, y, width, height };
+            }
+        }
+        return {};
+    };
     // No page was ready for it, so this one opens it after all.
     window.tubeOpenHere = () => {
         passing = true;
@@ -65,6 +81,22 @@
             arrived = here;
         }, 50);
     };
+    const until = (ready, limit) => new Promise(resolve => {
+        const start = performance.now();
+        const check = () => {
+            if (ready() || performance.now() - start > limit) resolve();
+            else setTimeout(check, 30);
+        };
+        check();
+    });
+    // For the thumbnail flying to the player: when the page can be seen, and when the video can.
+    window.tubeShown = () => until(() => location.pathname === '/watch' && !document.documentElement.style.visibility
+        && document.getElementById('player-container-id')?.getBoundingClientRect().height, 3000);
+    window.tubePlaying = () => until(() => {
+        const video = document.querySelector('#movie_player video');
+        return location.pathname === '/watch' && video && !video.paused && video.readyState > 2 && video.currentTime > 0
+            && document.getElementById('movie_player').getPlayerState?.() === 1;
+    }, 4000);
     window.tubeOpen = href => {
         const root = document.documentElement;
         // The start page is hidden so that it is not what slides up.

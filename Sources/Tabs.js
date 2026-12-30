@@ -52,7 +52,8 @@
         // A page still loading says nothing, so the bar does not blink.
         if (!document.querySelector('ytm-app > .page-container')) return;
         const box = document.querySelector('ytm-pivot-bar-renderer')?.getBoundingClientRect();
-        const shown = box?.height && document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+        // A video's page never has the bar, but the one before it can still be in place.
+        const shown = location.pathname !== '/watch' && box?.height && document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
             ?.closest('ytm-pivot-bar-renderer');
         const bar = shown ? items().map(item => paths[kindOf(item)]).filter(Boolean) : [];
         if (bar.join() === reported) return;
