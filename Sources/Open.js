@@ -75,4 +75,31 @@
         });
         return true;
     };
+
+    // A channel tapped on a video's page opens in the page under it, with the video in the
+    // miniplayer. The site announces every such tap with this event, whatever was tapped.
+    let visiting = false;
+    window.addEventListener('navigate', event => {
+        const { href, endpoint } = event.detail || {};
+        if (visiting || location.pathname !== '/watch' || document.querySelector('[data-tube-fullscreen]')
+            || endpoint?.commandMetadata?.webCommandMetadata?.webPageType !== 'WEB_PAGE_TYPE_CHANNEL') return;
+        const rect = document.getElementById('player-container-id')?.getBoundingClientRect();
+        if (!rect?.height) return;
+        event.stopImmediatePropagation();
+        window.webkit.messageHandlers.fullscreen.postMessage({
+            channel: href, detail: JSON.stringify(event.detail),
+            x: rect.x, y: rect.y, width: rect.width, height: rect.height,
+        });
+    }, { capture: true });
+    window.tubeVisit = (href, detail) => {
+        // Reopened from the miniplayer, the video can lie over the same channel already.
+        if (decodeURI(location.pathname + '/').startsWith(decodeURI(href) + '/')) return;
+        let taken = false;
+        window.addEventListener('state-navigatestart', () => { taken = true; }, { once: true });
+        window.tubeCover?.();
+        visiting = true;
+        window.dispatchEvent(new CustomEvent('navigate', { detail: JSON.parse(detail) }));
+        visiting = false;
+        setTimeout(() => { if (!taken) location.assign(href); }, 700);
+    };
 })();

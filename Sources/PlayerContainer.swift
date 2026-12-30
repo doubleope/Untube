@@ -344,6 +344,32 @@ final class PlayerContainer: UIView {
         }
     }
 
+    /// Opens a channel tapped on a video's page in the page under it, as the video shrinks into
+    /// the corner. `detail` is the site's own description of where the tap leads.
+    func visit(_ href: String, detail: String, video: CGRect) {
+        minimize(video: video)
+        // The list must not flash up before the channel's loading screen is over it.
+        let cover = UIView(frame: bounds)
+        cover.backgroundColor = YouTubeView.pageColor
+        insertSubview(cover, aboveSubview: main)
+        let uncover = {
+            UIView.animate(withDuration: 0.15) { cover.alpha = 0 } completion: { _ in cover.removeFromSuperview() }
+        }
+        // Before it has loaded, the page has no site to hand this to.
+        if main.isLoading, let url = URL(string: href, relativeTo: home) {
+            main.load(URLRequest(url: url))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: uncover)
+            return
+        }
+        main.callAsyncJavaScript("""
+            window.tubeVisit?.(href, detail);
+            await new Promise(resolve => {
+                requestAnimationFrame(() => requestAnimationFrame(resolve));
+                setTimeout(resolve, 300);
+            });
+            """, arguments: ["href": href, "detail": detail], in: nil, in: .page) { _ in uncover() }
+    }
+
     @objc private func followSwipe(_ gesture: PromptPan) {
         guard let handedOver, let mini else { return }
         // The distance covered before the page handed it over is caught up with gradually.

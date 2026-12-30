@@ -105,7 +105,9 @@
             .then(() => panel.animate({ opacity: 0 }, { duration: 150, fill: 'forwards' }).finished)
             .then(() => panel.remove());
     };
-    const slideIn = () => {
+    const slideIn = (still = false) => {
+        // Already covered ahead of the page change.
+        if (cover?.still) return;
         clearTimeout(cover?.timeout);
         cover?.panel.remove();
         const panel = document.createElement('div');
@@ -116,9 +118,10 @@
         if (tabs?.height) panel.style.bottom = `${innerHeight - tabs.top}px`;
         document.documentElement.appendChild(panel);
         const slide = panel.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }],
-            { duration: 300, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
-        cover = { panel, slide, timeout: setTimeout(reveal, 3000) };
+            { duration: still ? 0 : 300, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
+        cover = { still, panel, slide, timeout: setTimeout(reveal, 3000) };
     };
+    window.tubeCover = () => slideIn(true);
     // Search results take over the history entry of the search box instead of pushing one.
     for (const name of ['pushState', 'replaceState']) {
         const original = history[name];
