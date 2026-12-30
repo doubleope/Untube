@@ -31,6 +31,7 @@ Open m.youtube.com at a phone size, put each page in the state shown, and confir
 | Playlist video | `ytm-playlist-panel-entry-point button`, `.playlist-entrypoint-background-protection`, `.playlist-engagement-panel-header-close-button button` | playlist bar |
 | Playlist page | `.mobile-topbar-back-arrow` | back slide |
 | Video cards | an `img` with the video's ID in its address, near the link | thumbnail moving into the player |
+| Player | `getVideoData()` on `#movie_player`, class `ad-showing` | last video on Home |
 | Opening a channel | event `navigate` with `webPageType` `WEB_PAGE_TYPE_CHANNEL` | channel in the page under the video |
 | Page change | events `state-navigatestart`, `state-navigateend` | slides, queue, going back to a list |
 | End of video | `.ytp-endscreen-content`, `.ytp-ce-element`, `.ytp-autonav-endscreen` | hiding end suggestions |
@@ -76,6 +77,7 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Swiping to the miniplayer | Swipe the video down slowly, let go early, then again further, then flick it | Video and page follow the finger. Let go early it springs back, otherwise it shrinks into the corner |
 | Opening a video | Tap a video in search, a channel, a playlist and history, then go back and quickly tap another | Its thumbnail moves up into the player and stays until the video plays. The list fades, with no flash of another page |
 | Back to a list | Scroll far down search results, open a channel from there, swipe back | The same video is where it was on screen. Very far down, a spinner shows for a second or two first |
+| Last video on Home | Signed in, watch a few minutes of a video, close the app, open it and tap the card. Then watch one to its end | The card shows that video and it carries on where it stopped. After the end the card is gone |
 | Channel from a video | Tap the channel's picture, then a commenter's, and reopen the video each time | The channel opens with the video still playing in the corner. No flash of the list before it |
 | Moving the miniplayer | Drag it, let go, then open it and swipe it down again | It moves at once, glides a little when thrown and stays there, clear of the tab bar and the screen's edges. The swipe down lands in the bottom right corner again |
 | Return from picture-in-picture | Swipe up to float the video, then reopen the app | The video is back in the player and still playing |

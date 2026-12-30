@@ -33,6 +33,10 @@
     };
     // No page was ready for it, so this one opens it after all.
     window.tubeOpenHere = () => {
+        // The site knows nothing of this card.
+        const last = tapped?.closest('.tube-last');
+        if (last) return window.tubeGo(last.getAttribute('href'), () => document.querySelector('ytm-watch'),
+            window.tubeUnmute);
         passing = true;
         tapped?.click();
         passing = false;

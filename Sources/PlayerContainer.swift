@@ -164,6 +164,15 @@ final class PlayerContainer: UIView {
     /// `thumbnail` is where its picture is in that page.
     func open(_ href: String, thumbnail: CGRect, image: URL?) {
         guard opening == nil else { return }
+        let id = { (address: URL?) in
+            address.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: true) }?
+                .queryItems?.first { $0.name == "v" }?.value
+        }
+        // Already in the corner, it only needs to grow back.
+        if let mini, let playing = id(mini.webView.url), playing == id(URL(string: href, relativeTo: home)) {
+            if mini.isUserInteractionEnabled { expand() }
+            return
+        }
         flight?.end()
         flight = Flight(from: thumbnail, image: image, of: main, into: self, under: tabBar)
         flight?.onCovered = { [weak self] in self?.bringBackTabs() }

@@ -54,6 +54,16 @@
         .tube-search .tube-field { flex: 1; padding: 0 16px; color: #717171; text-align: left;
             font: 16px Roboto, sans-serif; }
         .tube-search .tube-mic { width: 40px; display: flex; align-items: center; justify-content: center; }
+        .tube-search .tube-last { display: flex; gap: 12px; margin-top: 28px; border-radius: 12px;
+            overflow: hidden; background: #1a1a1a; color: #f1f1f1; text-decoration: none; }
+        .tube-search .tube-last[hidden] { display: none; }
+        .tube-last img { flex: none; width: 142px; height: 80px; object-fit: cover; background: #272727; }
+        .tube-search .tube-last-text { flex: 1; min-width: 0; flex-direction: column; justify-content: center;
+            gap: 3px; padding-right: 12px; }
+        .tube-search .tube-last-text div { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden;
+            -webkit-line-clamp: 1; color: #aaa; font-size: 12px; line-height: 16px; }
+        .tube-search .tube-last-text .tube-last-title { -webkit-line-clamp: 2; color: #f1f1f1; font-size: 14px;
+            line-height: 18px; }
     `;
 
     // Home as the YouTube app shows it to someone with no feed: the logo over a search field.
@@ -86,9 +96,12 @@
     card.append(svg(80, 56, '0 0 80 56', [
         ['M78.3 8.8a10 10 0 0 0-7-7C65 0 40 0 40 0S15 0 8.7 1.8a10 10 0 0 0-7 7C0 15 0 28 0 28s0 13 1.7 19.2a10 10 0 0 0 7 7C15 56 40 56 40 56s25 0 31.3-1.8a10 10 0 0 0 7-7C80 41 80 28 80 28s0-13-1.7-19.2z', '#ff0033'],
         ['M32 40 53 28 32 16z', '#fff'],
-    ]), row);
+    ]), row, window.tubeLast());
     new MutationObserver(() => {
-        if (!card.isConnected && location.pathname === '/') document.querySelector('ytm-app > .page-container')?.append(card);
+        if (!card.isConnected && location.pathname === '/') {
+            document.querySelector('ytm-app > .page-container')?.append(card);
+            window.tubeLast();
+        }
     }).observe(document, { childList: true, subtree: true });
 
     // YouTube changes pages without reloading, so the path is tracked for the home-only rules.

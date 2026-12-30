@@ -29,6 +29,9 @@ struct YouTubeView: UIViewRepresentable {
         // Google refuses sign-in to user agents that look like an embedded web view.
         configuration.applicationNameForUserAgent = "Version/\(UIDevice.current.systemVersion) Mobile/15E148 Safari/604.1"
 
+        // Before the one that adds its card to Home, and the queue, which keeps the end of a video to itself.
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: Coordinator.lastScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         configuration.userContentController.addUserScript(
             WKUserScript(source: Coordinator.fullscreenScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         configuration.userContentController.addUserScript(
@@ -71,6 +74,7 @@ struct YouTubeView: UIViewRepresentable {
         static let openScript = script("Open")
         static let tapsScript = script("Taps")
         static let placeScript = script("Place")
+        static let lastScript = script("Last")
         // Only iOS 26 has a glass bar worth swapping YouTube's for.
         static let tabsScript: String = {
             guard #available(iOS 26, *) else { return script("Tabs") }
