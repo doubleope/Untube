@@ -58,6 +58,8 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Taps | With the controls showing, tap just beside the play button, then the button | The first only hides the controls, the button pauses |
 | Double tap | Double tap just left, then just right of the middle, upright and in fullscreen | It skips back, then forward, and never pauses or changes video |
 | Quick skips | At 1080p, double tap back, then forward | It carries on at once with no pause. It can land a few seconds off 10, on the nearest complete picture |
+| Fullscreen swipes | Swipe the video left or right, then again in fullscreen | It enters, then leaves fullscreen. Holding for 2x speed and drifting does not |
+| Progress bar | Go in and out of fullscreen, then drag the bar | It lands where the finger is |
 | Swipes | Down on the video, then up | Miniplayer, then picture-in-picture |
 | Miniplayer | Browse, tap it, close it | Keeps playing, expands, closes |
 | Background | Leave the app while playing | Audio continues |

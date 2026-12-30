@@ -73,6 +73,15 @@
         return Promise.resolve();
     };
 
+    // The site measures the progress bar when the window changes size, which is before the phone has
+    // finished turning. It would keep the wrong width, so that dragging the bar lands elsewhere.
+    let settled = 0;
+    window.addEventListener('resize', event => {
+        if (!event.isTrusted) return;
+        clearTimeout(settled);
+        settled = setTimeout(() => window.dispatchEvent(new Event('resize')), 500);
+    });
+
     const define = (object, names, descriptor) => {
         for (const name of names) Object.defineProperty(object, name, { configurable: true, ...descriptor });
     };
@@ -93,11 +102,13 @@
     };
 
     // Swipe up to float the video, on the video when upright and from the lower third in
-    // fullscreen. Swipe down leaves fullscreen, or shrinks an upright video to the miniplayer. Upward drags in fullscreen would open the list of
-    // other videos, so they are kept from the page, which needs these listeners to be registered
-    // before its own.
+    // fullscreen. Swipe down leaves fullscreen, or shrinks an upright video to the miniplayer.
+    // Swipe sideways to enter or leave fullscreen. Upward drags in fullscreen would open the list
+    // of other videos, so they are kept from the page, which needs these listeners to be
+    // registered before its own.
     let start = null;
     let vertical = null;
+    let sideways = false;
     let pointer = null;
     let touched = null;
     // The page saw the finger go down and will not see it lift, so it would take a swipe for a
@@ -120,8 +131,12 @@
         const onPlayer = current || (location.pathname === '/watch' && event.target.closest?.('#player-container-id'));
         const touch = onPlayer && !onButton && event.touches.length === 1 ? event.touches[0] : null;
         // Copy the coordinates: the Touch object can follow the finger.
-        start = touch && { clientX: touch.clientX, clientY: touch.clientY };
+        start = touch && {
+            clientX: touch.clientX, clientY: touch.clientY, at: performance.now(),
+            onBar: !!event.target.closest('yt-progress-bar'),
+        };
         vertical = null;
+        sideways = false;
         touched = start && { target: event.target, touches: event.changedTouches };
     }, { capture: true, passive: true });
     for (const name of ['touchmove', 'touchend', 'pointermove', 'pointerup']) {
@@ -133,6 +148,8 @@
             // The direction is fixed by the first real movement, so a wandering finger stays put.
             if (vertical === null && Math.hypot(dx, dy) > 24) {
                 vertical = Math.abs(dy) > Math.abs(dx) ? Math.sign(dy) : 0;
+                // Dragging along the progress bar seeks, and a finger held down for 2x speed can drift.
+                sideways = !vertical && !start.onBar && performance.now() - start.at < 400;
                 // The app moves the video along with the finger from here on.
                 if (vertical > 0 && !current) {
                     const rect = document.getElementById('player-container-id').getBoundingClientRect();
@@ -140,12 +157,19 @@
                         { x: rect.x, y: rect.y, width: rect.width, height: rect.height });
                 }
             }
-            if (!vertical) return;
+            if (!vertical && !sideways) return;
             // Kept from the page and from scrolling.
             event.stopImmediatePropagation();
             if (event.cancelable) event.preventDefault();
             release();
-            if (name !== 'touchend' || Math.abs(dy) < 60) return;
+            if (name !== 'touchend') return;
+            if (sideways) {
+                if (Math.abs(dx) < 60) return;
+                if (current) exit();
+                else enter.call(document.getElementById('player-container-id'));
+                return;
+            }
+            if (Math.abs(dy) < 60) return;
             // The app has to start picture-in-picture, because a swipe does not count as the user
             // gesture WebKit asks for.
             if (vertical < 0 && (!current || start.clientY > innerHeight * 2 / 3))
