@@ -24,7 +24,8 @@
         /* The "More videos" suggestions that come up with the controls. */
         ytm-fullscreen-related-videos-entry-point-view-model, .ytmFullscreenRelatedVideosEntryPointViewModelHost,
         .fullscreen-recommendations-wrapper, .fullscreen-watch-next-entrypoint-wrapper,
-        .fullscreen-more-videos-endpoint, .ytp-fullscreen-grid { display: none !important; }
+        .fullscreen-more-videos-endpoint, .ytp-fullscreen-grid, ytm-endscreen-video-renderer,
+        [class*="ytFullscreenVideoRecommendations"] { display: none !important; }
         /* YouTube sizes the video with inline pixel values, so pin it to the screen itself. */
         [data-tube-fullscreen] video { position: fixed !important; left: 0 !important; top: 0 !important;
             width: 100vw !important; height: 100vh !important; margin: 0 !important;

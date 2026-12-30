@@ -1,7 +1,5 @@
 # TODO
 
-- [ ] Check auto-resume: a video half watched on another device should continue from the same spot in MineTube
-- [ ] Add to queue: line up videos to play after the current one
 - [ ] Opening any video from anywhere (search, home, playlist, watch later, history): it moves up from where it was tapped into the player
 - [ ] Animation, suggested: swiping down to the miniplayer follows the finger
 - [ ] Tapping the channel on a video's page opens the channel with the video carrying on, uninterrupted, in the miniplayer

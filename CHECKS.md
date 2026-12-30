@@ -1,0 +1,68 @@
+# Checks
+
+What MineTube relies on from m.youtube.com, and how to tell each feature still works. A new feature gets a line in both tables.
+
+## Quick check (browser, no simulator)
+
+Open m.youtube.com at a phone size, put each page in the state shown, and confirm the parts exist. A missing part means the feature needs the full check. The browser is not WebKit and is usually signed out, so passing does not prove the feature works.
+
+| Page or state | Parts that must exist | Used for |
+|---|---|---|
+| Any page | `ytm-app > .page-container` | search card, tab animation |
+| Any page | `.topbar-button-search-button`, `ytm-mobile-topbar-renderer .icon-microphone_on button` | home search card |
+| Home | `[tab-identifier="FEwhat_to_watch"]`, `ytm-rich-grid-renderer`, `ytm-feed-filter-chip-bar-renderer` | hiding the feed |
+| Any page | `ytm-pivot-bar-renderer`, `ytm-pivot-bar-item-renderer` containing `pivot-w2w`, `pivot-subs`, `pivot-you`, `pivot-shorts` | bottom tabs, hiding Shorts |
+| Any page with Shorts | `ytm-reel-shelf-renderer`, `ytm-shorts-lockup-view-model`, `a[href^="/shorts/"]` | hiding Shorts |
+| Watch page | `#movie_player` with `getVideoData`, `getPlayerState`, `unMute`; class `ad-showing` during ads | queue, fullscreen |
+| Watch page | `#player-container-id` | fullscreen, swipes, miniplayer |
+| Watch page | `[section-identifier="related-items"]` | hiding suggestions |
+| Player controls showing | `button.ytwAutonavToggleButtonHost[aria-pressed]` | autoplay off |
+| Player controls showing | `.player-controls-middle-core-buttons`, `.player-middle-controls-prev-next-button` (next is last), their `aria-disabled` and `icon-disable` | previous and next follow the queue, greying out |
+| Under the video | `.ytCompactifyVideoActionBarViewModelActionButtons`, `yt-overflow-menu-button-view-model`, `.ytCompactifyVideoActionBarViewModelUnmeasured` (only while measuring) | download button, tappable buttons |
+| Under the video | `ytm-slim-video-metadata-section-renderer`, `button[aria-label="More actions"]` | queue from the watch page |
+| Video card | `button[aria-label="Action menu"]`, a `/watch?` link, `h3` or `h4` | queue from a card |
+| Card menu open | `bottom-sheet-container .bottom-sheet-media-menu-item`, `button.menu-item-button`, `c3-icon`, `.ytAttributedStringHost` | queue rows |
+| Watch menu open | `bottom-sheet-container yt-list-view-model` | queue rows |
+| Any menu open | `.ytSpecBottomSheetLayoutHost`, `.ytSpecBottomSheetLayoutContentWrapper`, `ytw-scrim`, `.ytWebScrimHostBottomSheet` | menu slide and height |
+| Comments or description open | `.engagement-panel-section-list-background`, `.engagement-panel-section-list-header .close-button button`, `.ytVideoTitleHeaderViewModelHeaderButton button` | panel slide |
+| Playlist video | `ytm-playlist-panel-entry-point button`, `.playlist-entrypoint-background-protection`, `.playlist-engagement-panel-header-close-button button` | playlist bar |
+| Playlist page | `.mobile-topbar-back-arrow` | back slide |
+| Page change | events `state-navigatestart`, `state-navigateend` | slides, queue |
+| End of video | `.ytp-endscreen-content`, `.ytp-ce-element`, `.ytp-autonav-endscreen` | hiding end suggestions |
+| Signed out header | `.mobile-topbar-header-sign-in-button` | hiding "Open App" |
+| Fullscreen | `ytm-fullscreen-related-videos-entry-point-view-model` or `.fullscreen-more-videos-endpoint`, `[class*="ytFullscreenVideoRecommendations"]`, `ytm-endscreen-video-renderer` | hiding "More videos" |
+
+The `aria-label` entries are in English, so they also fail for an account in another language.
+
+## Full check (simulator)
+
+| Feature | Do | Expect |
+|---|---|---|
+| Home | Open the app | Logo and search field, no feed |
+| Shorts | Search a popular topic | No Shorts shelf, tab or result |
+| Suggestions | Open a video, scroll down | Comments, no suggested videos |
+| Autoplay | Let a short video end, queue empty | It stays on that video |
+| Buttons under video | Open a video, tap the three dots | Menu opens, download button present |
+| Queue from a card | Three dots, Play next and Add to queue | Play next goes first, "Next:" bar shows |
+| Queue from watch page | Three dots under the video | Both queue rows are there |
+| Queue list | Tap the bar, drag a row by its handle, remove one, pick one | Order and list update, current video highlighted, pick plays with sound |
+| Queue advance | Let the video end | Next queued video plays with sound, both stay in the list |
+| Previous and next | Show the controls, tap each | They move through the queue |
+| Nothing next | Empty queue, or last video in it | Next is greyed out, bar says "End of queue" |
+| Queue survives | Restart the app | Same queue |
+| Clear | Tap Clear in the list | List and bar go away |
+| Fullscreen | Button, double tap, gear, rotate | Fills the screen, skips 10 s, menu stays in fullscreen |
+| Swipes | Down on the video, then up | Miniplayer, then picture-in-picture |
+| Miniplayer | Browse, tap it, close it | Keeps playing, expands, closes |
+| Background | Leave the app while playing | Audio continues |
+| Tabs | Tap each tab | Switches at once with a short rise |
+| Slides | Open a menu, comments, a playlist, search results, then back | Each slides in and out |
+| Playlist | Open a playlist video, tap its "Next" bar | List opens |
+| Download | Tap the download button | Video pauses, asks for the YouTube app |
+
+## Needs a person, on the phone
+
+- Lock the phone while a video plays: audio continues.
+- Signed in: subscriptions, library, watch later, menus and comments.
+- Picture-in-picture actually floats over other apps.
+- Animations feel right.

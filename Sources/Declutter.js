@@ -1,6 +1,11 @@
 // Removes Shorts, the home feed and the suggestions under videos. Comments stay.
 // Home gets a search card where the feed was.
 (() => {
+    // The player's own autoplay switch. The site turns itself back on if only its cookie is changed.
+    window.addEventListener('timeupdate', () => {
+        document.querySelector('button.ytwAutonavToggleButtonHost[aria-pressed="true"]')?.click();
+    }, true);
+
     const style = document.createElement('style');
     style.textContent = `
         [tab-identifier="FEwhat_to_watch"],
@@ -25,9 +30,11 @@
         /* What YouTube lays over the end of a video. */
         .ytp-endscreen-content, .ytp-ce-element, .ytp-autonav-endscreen, .ytp-pause-overlay { display: none !important; }
 
-        /* YouTube keeps the row under the video clear while it fits the buttons in, and with
-           the download button among them it can stay that way. */
-        .ytCompactifyVideoActionBarViewModelActionButtons { opacity: 1 !important; }
+        /* YouTube keeps the row under the video clear and untappable while it fits the buttons
+           in, and with the download button among them it can stay that way. */
+        .ytCompactifyVideoActionBarViewModelUnmeasured,
+        .ytCompactifyVideoActionBarViewModelActionButtons { opacity: 1 !important; pointer-events: auto !important; }
+        .ytCompactifyVideoActionBarViewModelActionButtons button { pointer-events: auto !important; }
 
         /* With the suggestions gone, there is nothing under the comments to divide them from. */
         ytm-single-column-watch-next-results-renderer ytm-item-section-renderer { border-bottom: 0 !important; }

@@ -22,6 +22,8 @@ struct YouTubeView: UIViewRepresentable {
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
         configuration.allowsPictureInPictureMediaPlayback = true
+        // The queue's next video arrives in a fresh page, which nothing has been tapped on.
+        configuration.mediaTypesRequiringUserActionForPlayback = []
         // Google refuses sign-in to user agents that look like an embedded web view.
         configuration.applicationNameForUserAgent = "Version/\(UIDevice.current.systemVersion) Mobile/15E148 Safari/604.1"
 
@@ -32,7 +34,7 @@ struct YouTubeView: UIViewRepresentable {
         configuration.userContentController.addUserScript(
             WKUserScript(source: Coordinator.backgroundScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         for script in [Coordinator.downloadScript, Coordinator.bufferScript, Coordinator.animationsScript,
-                       Coordinator.tabsScript] {
+                       Coordinator.queueScript, Coordinator.tabsScript] {
             configuration.userContentController.addUserScript(
                 WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
@@ -62,6 +64,7 @@ struct YouTubeView: UIViewRepresentable {
         static let downloadScript = script("Download")
         static let bufferScript = script("Buffer")
         static let animationsScript = script("Animations")
+        static let queueScript = script("Queue")
         // Only iOS 26 has a glass bar worth swapping YouTube's for.
         static let tabsScript: String = {
             guard #available(iOS 26, *) else { return script("Tabs") }
