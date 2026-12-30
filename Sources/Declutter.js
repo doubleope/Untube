@@ -90,7 +90,11 @@
     // YouTube changes pages without reloading, so the path is tracked for the home-only rules.
     const update = () => {
         const short = location.pathname.match(/^\/shorts\/([\w-]+)/);
-        if (short) return location.replace('/watch?v=' + short[1]);
+        if (short) {
+            // Has the sound turned on, since the site starts a freshly loaded video muted.
+            sessionStorage.setItem('tubeSound', '1');
+            return location.replace('/watch?v=' + short[1]);
+        }
         document.documentElement.dataset.tubePath = location.pathname;
         if (!style.isConnected) document.documentElement.appendChild(style);
     };

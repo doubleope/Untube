@@ -4,19 +4,24 @@
     let tapped = null;
     window.addEventListener('click', event => {
         if (passing || location.pathname === '/watch') return;
-        const link = event.target.closest?.('a[href^="/watch"]');
+        const link = event.target.closest?.('a[href^="/watch"], a[href^="/shorts/"]');
         // A card's menu button can sit inside its link.
         if (!link || event.target.closest('button')) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         tapped = event.target;
-        window.webkit.messageHandlers.fullscreen.postMessage({ watch: link.getAttribute('href') });
+        window.webkit.messageHandlers.fullscreen.postMessage({
+            // A Short opens as an ordinary video.
+            watch: link.getAttribute('href').replace(/^\/shorts\/([\w-]+).*/, '/watch?v=$1'),
+        });
     }, { capture: true });
     // No page was ready for it, so this one opens it after all.
     window.tubeOpenHere = () => {
         passing = true;
         tapped?.click();
         passing = false;
+        // The site does not take this for a tap, so it starts the video muted.
+        window.tubeUnmute?.();
     };
     // What the site's own cards send when tapped. Its router needs the video spelled out like
     // this: given only an address, it leaves the page blank in this web view.

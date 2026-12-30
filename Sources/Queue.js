@@ -47,20 +47,30 @@
             window.tubeUnmute);
     };
     // The site starts a video muted when nothing was tapped on its page.
+    let unmuting = null;
     window.tubeUnmute = () => {
-        const timer = setInterval(() => {
+        clearInterval(unmuting);
+        const start = performance.now();
+        let settled = 0;
+        unmuting = setInterval(() => {
             const player = document.getElementById('movie_player');
-            if (player?.getPlayerState?.() !== 1) return;
-            player.unMute();
-            clearInterval(timer);
-        }, 200);
-        setTimeout(() => clearInterval(timer), 15000);
+            // Not a preview still playing in the list, whose sound the video would not take over.
+            const playing = player?.getPlayerState?.() === 1 && player.getVideoData().video_id === watching();
+            if (playing && player.isMuted()) {
+                player.unMute();
+                settled = 0;
+            } else if (playing) {
+                settled += 1;
+            }
+            if (settled > 5 || performance.now() - start > 30000) clearInterval(unmuting);
+        }, 100);
     };
     window.addEventListener('popstate', () => {
         const player = document.getElementById('movie_player');
         if (watching() && player?.getPlayerState?.() > 0 && !player.isMuted()) window.tubeUnmute();
     }, true);
-    if (sessionStorage.getItem('tubeSound')) {
+    // Left for the video's own page when this one is only passing by on the way to it.
+    if (watching() && sessionStorage.getItem('tubeSound')) {
         sessionStorage.removeItem('tubeSound');
         window.tubeUnmute();
     }

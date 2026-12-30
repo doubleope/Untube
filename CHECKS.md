@@ -59,6 +59,8 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Background | Leave the app while playing | Audio continues |
 | List kept under a video | Scroll results down, open a video, then swipe it down, or swipe from the left edge | The list is where it was left |
 | Quick video start | Tap a video in a list, or next in the queue | It usually plays in about half a second. Around two seconds means the site stopped taking the `navigate` event in `Open.js` and the reload took over |
+| Sound on a quick tap | Open a video, go back within two seconds and tap another right away | It plays with sound, with no "tap to unmute" |
+| Shorts | Open a Short, for example from history | It opens as an ordinary video, with sound and without a reload |
 | Under the miniplayer | Search, open a video, wait, swipe it down | The results are already there, no reload |
 | Reopened miniplayer | Swipe down, go to You, tap the miniplayer, swipe down | Back on You, as it was left |
 | Moving the miniplayer | Drag it, let go, then open it and swipe it down again | It moves at once, glides a little when thrown and stays there, clear of the tab bar and the screen's edges, and goes back there |
