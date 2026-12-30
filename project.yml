@@ -1,9 +1,9 @@
-name: MineTube
+name: Untube
 options:
   deploymentTarget:
     iOS: "17.0"
 targets:
-  MineTube:
+  Untube:
     type: application
     platform: iOS
     sources: [Sources]

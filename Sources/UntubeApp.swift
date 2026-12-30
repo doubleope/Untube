@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct MineTubeApp: App {
+struct UntubeApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var isFullscreen = false
 
