@@ -61,6 +61,7 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Quick video start | Tap a video in a list, or next in the queue | It usually plays in about half a second. Around two seconds means the site stopped taking the `navigate` event in `Open.js` and the reload took over |
 | Under the miniplayer | Search, open a video, wait, swipe it down | The results are already there, no reload |
 | Reopened miniplayer | Swipe down, go to You, tap the miniplayer, swipe down | Back on You, as it was left |
+| Moving the miniplayer | Drag it, let go, then open it and swipe it down again | It moves at once, glides a little when thrown and stays there, clear of the tab bar and the screen's edges, and goes back there |
 | Return from picture-in-picture | Swipe up to float the video, then reopen the app | The video is back in the player and still playing |
 | Tabs | Tap each tab | Switches at once with a short rise |
 | Slides | Open a menu, comments, a playlist, search results, then back | Each slides in and out |

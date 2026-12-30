@@ -1,3 +1,4 @@
+import UIKit.UIGestureRecognizerSubclass
 import WebKit
 
 /// Holds the page on screen, the other tabs' pages loaded behind it and, while browsing with a
@@ -16,6 +17,8 @@ final class PlayerContainer: UIView {
     /// The tab a video was reopened over, which swiping it down again goes back to.
     private var returnTab: String?
     private var mini: MiniPlayer?
+    /// Where the miniplayer was last dropped, which the next one goes back to.
+    private var miniCenter: CGPoint?
     /// The tab `main` belongs to, and the pages of the others.
     private var tab = "/" {
         didSet { tabBar.selected = tab }
@@ -304,10 +307,14 @@ final class PlayerContainer: UIView {
 
         player.onExpand = { [weak self] in self?.expand() }
         player.onClose = { [weak self] in self?.close() }
+        player.onDrop = { [weak self] in self?.miniCenter = $0 }
         mini = player
         addSubview(player)
         UIView.animate(withDuration: 0.3, delay: 0, options: .curveEaseInOut) {
-            player.shrink(in: self.bounds, above: self.safeAreaInsets.bottom)
+            // Clear of the tab bar.
+            let insets = UIEdgeInsets(top: self.safeAreaInsets.top, left: 8,
+                                      bottom: self.safeAreaInsets.bottom + 56, right: 8)
+            player.shrink(in: self.bounds.inset(by: insets), at: self.miniCenter)
         }
 
         watchForNewVideo()
@@ -391,7 +398,13 @@ private final class MiniPlayer: UIView {
     var tab = "/"
     var onExpand: () -> Void = {}
     var onClose: () -> Void = {}
+    var onDrop: (CGPoint) -> Void = { _ in }
     private let video: CGRect
+    /// The part of the screen it can be dragged around in.
+    private var area = CGRect.zero
+    /// Its center when the drag under way began.
+    private var dragStart = CGPoint.zero
+    private var glide: UIViewPropertyAnimator?
     /// The part of the page that shows the video, at full size and then scaled down.
     private let screen = UIView()
     private let close = UIButton(type: .system)
@@ -414,18 +427,22 @@ private final class MiniPlayer: UIView {
 
         set(close, icon: "xmark", label: "Close miniplayer") { [weak self] in self?.onClose() }
         set(playPause, icon: "pause.fill", label: "Play or pause") { [weak self] in self?.togglePlayback() }
+        let drag = PromptPan(target: self, action: #selector(drag))
+        drag.maximumNumberOfTouches = 1
+        addGestureRecognizer(drag)
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(expand)))
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
-    func shrink(in bounds: CGRect, above inset: CGFloat) {
+    /// Goes to the bottom right corner of `area`, unless told where its center belongs.
+    func shrink(in area: CGRect, at center: CGPoint?) {
+        self.area = area
         let width: CGFloat = 220
         let scale = width / video.width
         let size = CGSize(width: width, height: video.height * scale)
-        // Clear of YouTube's tab bar.
-        frame = CGRect(x: bounds.width - size.width - 8, y: bounds.height - inset - 56 - size.height,
-                       width: size.width, height: size.height)
+        bounds.size = size
+        self.center = inside(center ?? CGPoint(x: area.maxX, y: area.maxY))
         screen.transform = CGAffineTransform(scaleX: scale, y: scale)
         screen.center = CGPoint(x: size.width / 2, y: size.height / 2)
         layer.cornerRadius = 10
@@ -435,7 +452,49 @@ private final class MiniPlayer: UIView {
         playPause.alpha = 1
     }
 
+    private func inside(_ center: CGPoint) -> CGPoint {
+        let reach = area.insetBy(dx: bounds.width / 2, dy: bounds.height / 2)
+        return CGPoint(x: min(max(center.x, reach.minX), reach.maxX), y: min(max(center.y, reach.minY), reach.maxY))
+    }
+
+    /// Past the edge of its area it follows the finger less and less, instead of hitting a wall.
+    private func resisting(_ center: CGPoint) -> CGPoint {
+        let edge = inside(center)
+        let give = { (over: CGFloat) in over * 60 / (60 + abs(over)) }
+        return CGPoint(x: edge.x + give(center.x - edge.x), y: edge.y + give(center.y - edge.y))
+    }
+
+    @objc private func drag(_ gesture: PromptPan) {
+        switch gesture.state {
+        case .began, .changed:
+            if gesture.state == .began {
+                // Caught in the middle of a glide, it stays where it was caught.
+                glide?.stopAnimation(true)
+                dragStart = center
+            }
+            let moved = gesture.moved
+            center = resisting(CGPoint(x: dragStart.x + moved.x, y: dragStart.y + moved.y))
+        case .ended, .cancelled:
+            let speed = gesture.velocity(in: superview)
+            // How far a throw carries, in seconds at the speed it was let go.
+            let reach: CGFloat = 0.18
+            let end = inside(CGPoint(x: center.x + speed.x * reach, y: center.y + speed.y * reach))
+            // The spring takes speed as a share of the distance left.
+            let share = { (speed: CGFloat, distance: CGFloat) in abs(distance) < 1 ? 0 : speed / distance }
+            let spring = UISpringTimingParameters(dampingRatio: 1, initialVelocity: CGVector(
+                dx: share(speed.x, end.x - center.x), dy: share(speed.y, end.y - center.y)))
+            let glide = UIViewPropertyAnimator(duration: 0.6, timingParameters: spring)
+            glide.addAnimations { self.center = end }
+            glide.startAnimation()
+            self.glide = glide
+            onDrop(end)
+        default:
+            break
+        }
+    }
+
     func grow() {
+        glide?.stopAnimation(true)
         frame = video
         screen.transform = .identity
         screen.center = CGPoint(x: video.width / 2, y: video.height / 2)
@@ -464,4 +523,33 @@ private final class MiniPlayer: UIView {
     }
 
     @objc private func expand() { onExpand() }
+}
+
+/// A pan that starts almost at once. The usual one waits for the finger to travel a while and leaves
+/// that distance out, which feels like the view is stuck.
+private final class PromptPan: UIPanGestureRecognizer {
+    private var start = CGPoint.zero
+    private var lastMove: TimeInterval = 0
+    /// From where the finger came down.
+    var moved: CGPoint {
+        let point = location(in: nil)
+        return CGPoint(x: point.x - start.x, y: point.y - start.y)
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesBegan(touches, with: event)
+        if numberOfTouches == 1 { start = location(in: nil) }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesMoved(touches, with: event)
+        lastMove = event.timestamp
+        // Enough to tell it from a tap by an unsteady finger.
+        if state == .possible, hypot(moved.x, moved.y) > 4 { state = .began }
+    }
+
+    /// A finger resting still sends nothing, so the usual speed is the one from before it stopped.
+    override func velocity(in view: UIView?) -> CGPoint {
+        ProcessInfo.processInfo.systemUptime - lastMove > 0.08 ? .zero : super.velocity(in: view)
+    }
 }
