@@ -407,7 +407,7 @@ final class PlayerContainer: UIView {
         self.curtain = curtain
         addSubview(curtain)
         addSubview(player)
-        page.evaluateJavaScript("window.tubePlayback?.()")
+        page.evaluateJavaScript("document.documentElement.toggleAttribute('data-tube-mini', true); window.tubePlayback?.()")
         // Clear of the tab bar.
         player.area = bounds.inset(by: UIEdgeInsets(top: safeAreaInsets.top, left: 8,
                                                     bottom: safeAreaInsets.bottom + 56, right: 8))
@@ -535,6 +535,7 @@ final class PlayerContainer: UIView {
     private func expand() {
         guard let player = mini else { return }
         pageObservation = nil
+        player.webView.evaluateJavaScript("document.documentElement.toggleAttribute('data-tube-mini', false)")
         UIView.animate(withDuration: 0.3, delay: 0, options: .curveEaseInOut) {
             player.stop()
             self.shrink(to: 0)

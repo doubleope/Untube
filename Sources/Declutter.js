@@ -38,10 +38,17 @@
 
         /* With the suggestions gone, there is nothing under the comments to divide them from. */
         ytm-single-column-watch-next-results-renderer ytm-item-section-renderer { border-bottom: 0 !important; }
-        /* The glow around a video reaches the top of the page. It fades out behind the header so
-           that it does not stop short at the status bar. */
-        ytm-mobile-topbar-renderer.sticky-player {
-            background-image: linear-gradient(#0f0f0f, transparent) !important; }
+        /* A video is at the very top, as in the YouTube app. */
+        html[data-tube-path="/watch"] ytm-mobile-topbar-renderer { display: none !important; }
+        html[data-tube-path="/watch"] .player-container { top: 0 !important; }
+        html[data-tube-path="/watch"] ytm-app { padding-top: 0 !important; }
+        html[data-tube-path="/watch"] { scroll-padding-top: 56.25vw !important; }
+        @media (orientation: portrait) {
+            html[data-tube-path="/watch"] ytm-engagement-panel { top: 56.25vw !important; }
+        }
+        /* The miniplayer has buttons of its own. */
+        #player-control-overlay { transition: opacity 0.15s; }
+        html[data-tube-mini] #player-control-overlay { opacity: 0 !important; }
         /* The playlist's "Next" bar, lifted off the bottom edge. */
         ytm-playlist-panel-entry-point { bottom: 48px !important; }
 

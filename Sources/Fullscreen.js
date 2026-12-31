@@ -125,15 +125,17 @@
         pointer = { id: event.pointerId, target: event.target };
     }, { capture: true, passive: true });
     window.addEventListener('touchstart', event => {
-        // Buttons are left alone, since a tap that slides a little must still press them, and
-        // menus so that they can be scrolled.
-        const onButton = event.target.closest?.('button, [role="button"], bottom-sheet-container');
+        // Menus are left alone so that they can be scrolled.
+        const onMenu = event.target.closest?.('bottom-sheet-container');
         const onPlayer = current || (location.pathname === '/watch' && event.target.closest?.('#player-container-id'));
-        const touch = onPlayer && !onButton && event.touches.length === 1 ? event.touches[0] : null;
+        const touch = onPlayer && !onMenu && event.touches.length === 1 ? event.touches[0] : null;
         // Copy the coordinates: the Touch object can follow the finger.
         start = touch && {
             clientX: touch.clientX, clientY: touch.clientY, at: performance.now(),
             onBar: !!event.target.closest('yt-progress-bar'),
+            // The play button is where a thumb lands, so swipes can start on buttons too, but a
+            // tap that slides a little must still press them.
+            slack: event.target.closest('button, [role="button"]') ? 40 : 24,
         };
         vertical = null;
         sideways = false;
@@ -146,15 +148,17 @@
             const dx = point.clientX - start.clientX;
             const dy = point.clientY - start.clientY;
             // The direction is fixed by the first real movement, so a wandering finger stays put.
-            if (vertical === null && Math.hypot(dx, dy) > 24) {
+            if (vertical === null && Math.hypot(dx, dy) > start.slack) {
                 vertical = Math.abs(dy) > Math.abs(dx) ? Math.sign(dy) : 0;
                 // Dragging along the progress bar seeks, and a finger held down for 2x speed can drift.
                 sideways = !vertical && !start.onBar && performance.now() - start.at < 400;
                 // The app moves the video along with the finger from here on.
                 if (vertical > 0 && !current) {
                     const rect = document.getElementById('player-container-id').getBoundingClientRect();
+                    // The finger may have pulled the whole page down a little, which springs back.
+                    const pulled = Math.min(0, scrollY);
                     window.webkit.messageHandlers.fullscreen.postMessage(
-                        { x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+                        { x: rect.x, y: rect.y + pulled, width: rect.width, height: rect.height });
                 }
             }
             if (!vertical && !sideways) return;

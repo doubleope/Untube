@@ -15,7 +15,7 @@ Open m.youtube.com at a phone size, put each page in the state shown, and confir
 | Any page with Shorts | `ytm-reel-shelf-renderer`, `ytm-shorts-lockup-view-model`, `a[href^="/shorts/"]` | hiding Shorts |
 | Video page | `ytm-watch` | showing a video opened from a list |
 | Watch page | `#movie_player` with `getVideoData`, `getPlayerState`, `unMute`; class `ad-showing` during ads | queue, fullscreen |
-| Watch page | `ytm-mobile-topbar-renderer.sticky-player` over `ytm-cinematic-container-renderer` | fading the glow at the status bar |
+| Watch page | `ytm-mobile-topbar-renderer`, `.player-container`, `ytm-app`, `ytm-engagement-panel` | video at the very top, comments right under it |
 | Watch page | `#player-container-id` | fullscreen, swipes, miniplayer |
 | Watch page | `[section-identifier="related-items"]` | hiding suggestions |
 | Player controls showing | `button.ytwAutonavToggleButtonHost[aria-pressed]` | autoplay off |
@@ -74,6 +74,7 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Miniplayer | Browse, tap it, close it | Keeps playing, expands, closes |
 | Background | Leave the app while playing | Audio continues |
 | Paused, then left | Pause a video and leave the app at once | It stays paused |
+| Swipe on the buttons | Show the controls, swipe down from the play button, then tap it with a finger that slides a little | Miniplayer without the page's own controls, then play |
 | Paused miniplayer | Pause a video, swipe it down | The button shows play, then follows the video |
 | List kept under a video | Scroll results down, open a video, then swipe it down, or swipe from the left edge | The list is where it was left |
 | Quick video start | Tap a video in a list, or next in the queue | It usually plays in about half a second. Around two seconds means the site stopped taking the `navigate` event in `Open.js` and the reload took over |

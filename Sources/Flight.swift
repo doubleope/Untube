@@ -38,7 +38,7 @@ final class Flight {
         if let image { load(image) }
 
         let animator = UIViewPropertyAnimator(duration: 0.35, dampingRatio: 1) { [picture] in
-            picture.frame = CGRect(x: 0, y: header, width: bounds.width, height: bounds.width * 9 / 16)
+            picture.frame = CGRect(x: 0, y: 0, width: bounds.width, height: bounds.width * 9 / 16)
             picture.layer.cornerRadius = 0
         }
         animator.startAnimation()
