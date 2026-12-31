@@ -83,6 +83,7 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Shorts | Open a Short, for example from history | It opens as an ordinary video, with sound and without a reload |
 | Under the miniplayer | Search, open a video, wait, swipe it down | The results are already there, no reload |
 | Reopened miniplayer | Swipe down, go to You, tap the miniplayer, swipe down | Back on You, as it was left |
+| Dropped tabs | Scroll a list in one tab, open a video from another, wait five seconds, swipe it down and go back to the first tab | The list is there at once, where it was left. For a second or two it is a picture that ignores taps, then it works, with no jump |
 | Swiping to the miniplayer | Swipe the video down slowly, let go early, then again further, then flick it | Video and page follow the finger. Let go early it springs back, otherwise it shrinks into the corner |
 | Opening a video | Tap a video in search, a channel, a playlist and history, then go back and quickly tap another | Its thumbnail moves up into the player and stays until the video plays. The list fades, with no flash of another page |
 | Back to a list | Scroll far down search results, open a channel from there, swipe back | The same video is where it was on screen. Very far down, a spinner shows for a second or two first |

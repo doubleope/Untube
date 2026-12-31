@@ -110,6 +110,37 @@
         returning.step();
     });
     window.tubePlaced = () => returning?.placed;
+
+    // The app can drop a tab's page and load it again later, under a picture of how it was. What
+    // the first returns is handed to the second then, which ends once the page looks like that.
+    const inView = element => {
+        const { top, bottom, width } = element.getBoundingClientRect();
+        return width > 100 && bottom > 48 && top < innerHeight;
+    };
+    const pictures = () => [...document.querySelectorAll('ytm-app > .page-container img')].filter(inView);
+    window.tubePlace = () => {
+        remember();
+        return { place: places.get(current) || null, pictured: pictures().length > 0 };
+    };
+    window.tubeReturn = async ({ place, pictured }) => {
+        if (place) {
+            goTo(place);
+            // A fresh page has no other list to be mistaken for this one.
+            returning.arrived = true;
+            await returning.placed;
+            // Until the site has stopped scrolling too.
+            while (returning) await new Promise(resolve => setTimeout(resolve, 30));
+        }
+        const ready = () => {
+            if (location.pathname === '/') return window.tubeHomeReady?.();
+            if (!pictured) return document.querySelector('ytm-app > .page-container')?.innerText.trim();
+            const seen = pictures();
+            return seen.length && seen.every(image => image.complete && image.naturalWidth);
+        };
+        const start = performance.now();
+        while (!ready() && performance.now() - start < 6000) await new Promise(resolve => setTimeout(resolve, 30));
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    };
     window.addEventListener('touchstart', () => {
         if (returning && !document.documentElement.hasAttribute('data-tube-returning')) finish();
     }, { capture: true, passive: true });
