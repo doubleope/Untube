@@ -407,6 +407,7 @@ final class PlayerContainer: UIView {
         self.curtain = curtain
         addSubview(curtain)
         addSubview(player)
+        page.evaluateJavaScript("window.tubePlayback?.()")
         // Clear of the tab bar.
         player.area = bounds.inset(by: UIEdgeInsets(top: safeAreaInsets.top, left: 8,
                                                     bottom: safeAreaInsets.bottom + 56, right: 8))
@@ -558,6 +559,11 @@ final class PlayerContainer: UIView {
         }
     }
 
+    func showPlayback(of webView: WKWebView, paused: Bool) {
+        guard let mini, mini.webView === webView else { return }
+        mini.showPlayback(paused: paused)
+    }
+
     private func close() {
         guard let player = mini else { return }
         pageObservation = nil
@@ -705,11 +711,12 @@ private final class MiniPlayer: UIView {
     }
 
     private func togglePlayback() {
-        let script = "(() => { const v = document.querySelector('video'); v.paused ? v.play() : v.pause(); return v.paused; })()"
-        webView.evaluateJavaScript(script) { [weak self] paused, _ in
-            guard let paused = paused as? Bool else { return }
-            self?.playPause.setImage(UIImage(systemName: paused ? "play.fill" : "pause.fill"), for: .normal)
-        }
+        let script = "(() => { const v = document.querySelector('video'); v.paused ? v.play() : v.pause(); })()"
+        webView.evaluateJavaScript(script)
+    }
+
+    func showPlayback(paused: Bool) {
+        playPause.setImage(UIImage(systemName: paused ? "play.fill" : "pause.fill"), for: .normal)
     }
 
     @objc private func expand() { onExpand() }

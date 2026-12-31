@@ -14,19 +14,39 @@
 
     // WebKit can pause the video itself on the way to the background, so the app calls these around it.
     // Locking pauses it before the app can ask, sometimes before the pause event has arrived and
-    // sometimes after, so both are covered.
+    // sometimes after, so both are covered. A pause that went through the page was asked for, and
+    // is left alone.
     let playing = false;
-    let pausedAt = 0;
-    document.addEventListener('playing', () => { playing = true; }, true);
-    document.addEventListener('pause', () => { playing = false; pausedAt = Date.now(); }, true);
+    let asked = false;
+    let interruptedAt = 0;
     let wasPlaying = false;
+    const pause = HTMLMediaElement.prototype.pause;
+    HTMLMediaElement.prototype.pause = function () {
+        const running = !this.paused;
+        pause.call(this);
+        if (!running || !this.paused) return;
+        asked = true;
+        playing = wasPlaying = false;
+    };
+    document.addEventListener('playing', () => { playing = true; asked = false; }, true);
+    document.addEventListener('pause', () => {
+        if (!asked) interruptedAt = Date.now();
+        playing = asked = false;
+    }, true);
     window.tubeRemember = () => {
-        wasPlaying = playing || Date.now() - pausedAt < 1000;
+        wasPlaying = playing || Date.now() - interruptedAt < 1000;
     };
     window.tubeResume = () => {
         const video = document.querySelector('video');
         if (wasPlaying && video?.paused) video.play();
     };
+
+    // The miniplayer's button shows what the video is doing, whoever started or stopped it.
+    window.tubePlayback = () => {
+        const video = document.querySelector('video');
+        if (video) window.webkit.messageHandlers.fullscreen?.postMessage({ paused: video.paused });
+    };
+    for (const name of ['play', 'pause']) document.addEventListener(name, () => window.tubePlayback(), true);
 
     // Coming back to the app brings the floating video back too, as the YouTube app does.
     window.tubeReturn = () => {

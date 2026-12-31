@@ -73,6 +73,8 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Swipes | Down on the video, then up | Miniplayer, then picture-in-picture |
 | Miniplayer | Browse, tap it, close it | Keeps playing, expands, closes |
 | Background | Leave the app while playing | Audio continues |
+| Paused, then left | Pause a video and leave the app at once | It stays paused |
+| Paused miniplayer | Pause a video, swipe it down | The button shows play, then follows the video |
 | List kept under a video | Scroll results down, open a video, then swipe it down, or swipe from the left edge | The list is where it was left |
 | Quick video start | Tap a video in a list, or next in the queue | It usually plays in about half a second. Around two seconds means the site stopped taking the `navigate` event in `Open.js` and the reload took over |
 | Sound on a quick tap | Open a video, go back within two seconds and tap another right away | It plays with sound, with no "tap to unmute" |
