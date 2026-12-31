@@ -13,6 +13,7 @@
         html[data-tube-path="/"] ytm-feed-filter-chip-bar-renderer,
 
         ytm-pivot-bar-item-renderer:has(.pivot-shorts),
+        yt-tab-shape[tab-title="Shorts"],
         ytm-reel-shelf-renderer,
         ytm-shorts-lockup-view-model,
         grid-shelf-view-model:has(ytm-shorts-lockup-view-model),
@@ -76,7 +77,29 @@
             -webkit-line-clamp: 1; color: #aaa; font-size: 12px; line-height: 16px; }
         .tube-search .tube-last-text .tube-last-title { -webkit-line-clamp: 2; color: #f1f1f1; font-size: 14px;
             line-height: 18px; }
+
+        /* The site places the line under the chosen tab by adding up the tabs before it, and still
+           counts the space next to the hidden one. */
+        yt-tab-group-shape .tabGroupShapeSlider { transition-property: transform, width, translate; }
+        yt-tab-group-shape:has(yt-tab-shape[tab-title="Shorts"] ~ yt-tab-shape[aria-selected="true"])
+            .tabGroupShapeSlider { translate: -24px; }
     `;
+
+    // The site moves that line a moment after choosing the tab. Without waiting for it, the line
+    // would first hop the wrong way.
+    window.addEventListener('click', event => {
+        const line = event.target.closest?.('yt-tab-shape')?.closest('yt-tab-group-shape')
+            ?.querySelector('.tabGroupShapeSlider');
+        if (!line) return;
+        line.style.translate = getComputedStyle(line).translate;
+        const release = () => {
+            moved.disconnect();
+            line.style.translate = '';
+        };
+        const moved = new MutationObserver(release);
+        moved.observe(line, { attributeFilter: ['style'] });
+        setTimeout(release, 1000);
+    }, { capture: true });
 
     // Home as the YouTube app shows it to someone with no feed: the logo over a search field.
     const svg = (width, height, box, paths) => {

@@ -12,7 +12,7 @@ Open m.youtube.com at a phone size, put each page in the state shown, and confir
 | Any page | `.topbar-button-search-button`, `ytm-mobile-topbar-renderer .icon-microphone_on button` | home search card |
 | Home | `[tab-identifier="FEwhat_to_watch"]`, `ytm-rich-grid-renderer`, `ytm-feed-filter-chip-bar-renderer` | hiding the feed |
 | Any page | `ytm-pivot-bar-renderer`, `ytm-pivot-bar-item-renderer` containing `pivot-w2w`, `pivot-subs`, `pivot-you`, `pivot-shorts` | bottom tabs, hiding Shorts |
-| Any page with Shorts | `ytm-reel-shelf-renderer`, `ytm-shorts-lockup-view-model`, `a[href^="/shorts/"]` | hiding Shorts |
+| Any page with Shorts | `ytm-reel-shelf-renderer`, `ytm-shorts-lockup-view-model`, `a[href^="/shorts/"]`, on a channel `yt-tab-shape[tab-title="Shorts"]` | hiding Shorts |
 | Video page | `ytm-watch` | showing a video opened from a list |
 | Watch page | `#movie_player` with `getVideoData`, `getPlayerState`, `unMute`; class `ad-showing` during ads | queue, fullscreen |
 | Watch page | `ytm-mobile-topbar-renderer`, `.player-container`, `ytm-app`, `ytm-engagement-panel` | video at the very top, comments right under it |
@@ -51,7 +51,7 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Opening animation | Close the app fully and open it, then again in airplane mode | The logo flattens into a gray bar with a triangle on its left, with no jump, flash or gray boxes. Blue fills it from the left, nearly to the end from the second start on. The bar snaps shut the moment Home is there, which can be tapped right away. Offline it goes away after about 10 seconds |
 | Colors | Look at the logo, the seek bar, watched bars on thumbnails, a live badge, then like a video and subscribe | Dark blue, no red anywhere but error labels, age ratings and pictures |
 | Status bar | Look at home, search and a video page, then fullscreen | No line between it and the page. Fullscreen is black around the video |
-| Shorts | Search a popular topic | No Shorts shelf, tab or result |
+| Shorts | Search a popular topic, then open a channel that makes Shorts | No Shorts shelf, tab or result, and no Shorts tab on the channel. Tap each of its tabs: the white line is right under it |
 | Suggestions | Open a video, scroll down | Comments, no suggested videos |
 | Autoplay | Let a short video end, queue empty | It stays on that video |
 | Buttons under video | Open a video, tap the three dots | Menu opens, download button present |
