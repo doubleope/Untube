@@ -93,6 +93,7 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Return from picture-in-picture | Swipe up to float the video, then reopen the app | The video is back in the player and still playing |
 | Tabs | Tap each tab | Switches at once with a short rise |
 | Slides | Open a menu, comments, a playlist, search results, then back | Each slides in and out |
+| Pictures of steps back | From a search open a channel, scroll, open its Videos tab, switch tabs, watch a video for 5 seconds, swipe it down, return to the first tab, swipe back twice | Each page slides in from a picture of how it was left, never white, then settles at the same place |
 | Playlist | Open a playlist video, tap its "Next" bar | List opens |
 | Download | Tap the download button | Video pauses, asks for the YouTube app |
 

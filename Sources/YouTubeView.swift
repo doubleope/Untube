@@ -20,7 +20,7 @@ struct YouTubeView: UIViewRepresentable {
 
     func updateUIView(_ container: PlayerContainer, context: Context) {}
 
-    private static func makeWebView(loading url: URL?, coordinator: Coordinator) -> WKWebView {
+    private static func makeWebView(loading url: URL?, coordinator: Coordinator) -> PageView {
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
         configuration.allowsPictureInPictureMediaPlayback = true
@@ -158,6 +158,10 @@ struct YouTubeView: UIViewRepresentable {
                 openInYouTubeApp(message.webView?.url)
                 return
             }
+            if message.body as? String == "leave" {
+                if message.webView === container?.main { container?.main.leave() }
+                return
+            }
             if let paused = (message.body as? [String: Any])?["paused"] as? Bool {
                 if let webView = message.webView { container?.showPlayback(of: webView, paused: paused) }
                 return
@@ -221,27 +225,6 @@ struct YouTubeView: UIViewRepresentable {
                      for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
             webView.load(action.request)
             return nil
-        }
-    }
-}
-
-private final class PageView: WKWebView {
-    /// Swiping back slides the page off a picture of the one before. The web view throws those
-    /// pictures away when memory runs low, and a page brought back from its history never had them.
-    /// What it then shows instead is plain white.
-    override func didAddSubview(_ subview: UIView) {
-        super.didAddSubview(subview)
-        guard subview.layer.name == "SwipeTransitionContainer" else { return }
-        // It is filled right after being added.
-        DispatchQueue.main.async { [weak subview] in
-            var views = subview.map { [$0] } ?? []
-            while let view = views.popLast() {
-                if view.layer.name == "SwipeSnapshot" {
-                    if view.layer.contents == nil { view.backgroundColor = YouTubeView.pageColor }
-                    return
-                }
-                views += view.subviews
-            }
         }
     }
 }

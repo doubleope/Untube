@@ -51,6 +51,11 @@
     const push = history.pushState;
     history.pushState = function (...args) {
         remember();
+        // The app takes a picture for swiping back here. Menus only add a hash, and a video has the
+        // list it came from under it.
+        const next = new URL(args[2] ?? '', location.href);
+        if (next.pathname + next.search !== url() && location.pathname !== '/watch')
+            window.webkit.messageHandlers.fullscreen?.postMessage('leave');
         push.apply(this, args);
         current = url();
         leaving = false;
@@ -120,25 +125,32 @@
     const pictures = () => [...document.querySelectorAll('ytm-app > .page-container img')].filter(inView);
     window.tubePlace = () => {
         remember();
-        return { place: places.get(current) || null, pictured: pictures().length > 0 };
+        return { places: [...places], place: places.get(current) || null, pictured: pictures().length > 0 };
     };
-    window.tubeReturn = async ({ place, pictured }) => {
+    window.tubeReturn = async ({ place, pictured, places: earlier = [] }) => {
+        // For swiping further back.
+        for (const [address, left] of earlier) places.set(address, left);
         if (place) {
             goTo(place);
             // A fresh page has no other list to be mistaken for this one.
             returning.arrived = true;
-            await returning.placed;
-            // Until the site has stopped scrolling too.
-            while (returning) await new Promise(resolve => setTimeout(resolve, 30));
         }
+        await looksReady(pictured);
+    };
+    // After a swipe back.
+    window.tubeLanded = () => looksReady(true);
+    const looksReady = async pictured => {
+        const start = performance.now();
+        const pause = () => new Promise(resolve => setTimeout(resolve, 30));
+        // Until the site has stopped scrolling too.
+        while (returning) await pause();
         const ready = () => {
             if (location.pathname === '/') return window.tubeHomeReady?.();
             if (!pictured) return document.querySelector('ytm-app > .page-container')?.innerText.trim();
             const seen = pictures();
             return seen.length && seen.every(image => image.complete && image.naturalWidth);
         };
-        const start = performance.now();
-        while (!ready() && performance.now() - start < 6000) await new Promise(resolve => setTimeout(resolve, 30));
+        while (!ready() && performance.now() - start < 6000) await pause();
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     };
     window.addEventListener('touchstart', () => {

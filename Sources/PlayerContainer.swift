@@ -6,7 +6,7 @@ import WebKit
 /// Leaving a video's page ends its player, so the miniplayer is that page's own web view,
 /// cropped to the video, with a second web view taking its place underneath.
 final class PlayerContainer: UIView {
-    private(set) var main: WKWebView {
+    private(set) var main: PageView {
         didSet {
             // The bar follows whichever page is now in front.
             main.evaluateJavaScript("window.tubeReport?.()")
@@ -32,31 +32,32 @@ final class PlayerContainer: UIView {
     private let cover = Opening()
     /// Loaded pages out of sight. While `main` shows a video, the current tab's entry is the page
     /// that led to it, ready for the video to be swiped down.
-    private var parked: [String: (webView: WKWebView, since: Date)] = [:]
+    private var parked: [String: (webView: PageView, since: Date)] = [:]
     /// What is left of a tab's page that was dropped to free the 150 MB or more each one takes.
     private struct Shelved {
         let state: Any?
+        let trail: [Int: PageView.Step]
         let place: [String: Any]
         let picture: Data
     }
     private var shelf: [String: Shelved] = [:]
     private var tidying: DispatchWorkItem?
     /// A page loaded ahead, for a video tapped in a list to open in.
-    private var spare: WKWebView?
+    private var spare: PageView?
     private var opening: NSKeyValueObservation?
     private var flight: Flight?
     /// The pages videos opened in that way, over the list they were tapped in.
-    private let overLists = NSHashTable<WKWebView>.weakObjects()
+    private let overLists = NSHashTable<PageView>.weakObjects()
     private let home: URL
     private var pageObservation: NSKeyValueObservation?
     private var goingBack = false
-    private let makeWebView: (URL?) -> WKWebView
+    private let makeWebView: (URL?) -> PageView
 
-    var webViews: [WKWebView] {
+    var webViews: [PageView] {
         [main] + parked.values.map(\.webView) + (mini.map { [$0.webView] } ?? []) + (spare.map { [$0] } ?? [])
     }
 
-    init(home: URL, makeWebView: @escaping (URL?) -> WKWebView) {
+    init(home: URL, makeWebView: @escaping (URL?) -> PageView) {
         self.home = home
         self.makeWebView = makeWebView
         main = makeWebView(home)
@@ -201,6 +202,7 @@ final class PlayerContainer: UIView {
         parked.values.forEach { discard($0.webView) }
         parked = [:]
         shelf = [:]
+        main.trail = [:]
         spare.map(discard)
         spare = nil
         stock()
@@ -247,7 +249,7 @@ final class PlayerContainer: UIView {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { if page.url?.path != "/watch" { give() } }
     }
 
-    private func cover(with page: WKWebView) {
+    private func cover(with page: PageView) {
         guard opening != nil else { return }
         opening = nil
         close()
@@ -287,7 +289,7 @@ final class PlayerContainer: UIView {
         main.evaluateJavaScript("window.tubeReport?.()")
     }
 
-    private func land(_ flight: Flight, on page: WKWebView) {
+    private func land(_ flight: Flight, on page: PageView) {
         page.callAsyncJavaScript("await window.tubeShown?.()", in: nil, in: .page) { _ in
             flight.reveal()
             page.callAsyncJavaScript("await window.tubePlaying?.()", in: nil, in: .page) { _ in
@@ -330,7 +332,7 @@ final class PlayerContainer: UIView {
         for (path, entry) in parked where !kept.contains(path) { shelve(entry.webView, from: path) }
     }
 
-    private func shelve(_ page: WKWebView, from path: String) {
+    private func shelve(_ page: PageView, from path: String) {
         // Without a finished page there is no picture to show for it.
         guard !page.isLoading else { return tidySoon(after: 3) }
         guard page.url?.path != "/watch" else { return }
@@ -340,29 +342,24 @@ final class PlayerContainer: UIView {
                       let place = (try? result.get()) as? [String: Any],
                       let picture = image?.jpegData(compressionQuality: 0.8) else { return }
                 self.parked[path] = nil
-                self.shelf[path] = Shelved(state: page.interactionState, place: place, picture: picture)
+                self.shelf[path] = Shelved(state: page.interactionState, trail: page.trail, place: place, picture: picture)
                 self.discard(page)
             }
         }
     }
 
     /// Loads a dropped page again, under its picture until it looks the same.
-    private func unshelve(_ path: String) -> (page: WKWebView, picture: UIView)? {
+    private func unshelve(_ path: String) -> (page: PageView, picture: UIView)? {
         guard let kept = shelf.removeValue(forKey: path) else { return nil }
         let page = makeWebView(nil)
         page.frame = bounds
         insertSubview(page, at: 0)
         page.interactionState = kept.state
-        let picture = UIImageView(image: UIImage(data: kept.picture))
-        picture.frame = page.bounds
-        // Taps would land on a page that is not the one in the picture yet.
-        picture.isUserInteractionEnabled = true
-        page.addSubview(picture)
-        var isWaiting = true
+        page.trail = kept.trail
+        let picture = page.cover(with: UIImage(data: kept.picture))
         let lift = { [weak self, weak page] in
-            guard isWaiting else { return }
-            isWaiting = false
-            UIView.animate(withDuration: 0.15) { picture.alpha = 0 } completion: { _ in picture.removeFromSuperview() }
+            guard !picture.isLifted else { return }
+            picture.lift()
             if let self, page === main { readLast() }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 6, execute: lift)
@@ -371,7 +368,7 @@ final class PlayerContainer: UIView {
         var hasAsked = false
         Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak page] timer in
             MainActor.assumeIsolated {
-                guard let page, isWaiting, !hasAsked else { return timer.invalidate() }
+                guard let page, !picture.isLifted, !hasAsked else { return timer.invalidate() }
                 // The site loses anything begun before it has set itself up.
                 page.evaluateJavaScript("!!document.querySelector('ytm-app > .page-container')") { isThere, _ in
                     guard isThere as? Bool == true, !hasAsked else { return }
@@ -426,7 +423,7 @@ final class PlayerContainer: UIView {
         }
     }
 
-    private func park(_ webView: WKWebView, in path: String) {
+    private func park(_ webView: PageView, in path: String) {
         if let old = parked[path], old.webView !== webView { discard(old.webView) }
         parked[path] = (webView, Date())
     }
@@ -455,7 +452,7 @@ final class PlayerContainer: UIView {
     }
 
     /// Loads the page before the video ahead of time, so swiping down shows it at once.
-    private func prepare(behind page: WKWebView) {
+    private func prepare(behind page: PageView) {
         guard page === main, page.url?.path == "/watch", parked[tab] == nil else { return }
         let under = unshelve(tab)?.page ?? browser(behind: page)
         under.setAllMediaPlaybackSuspended(true)
@@ -475,7 +472,7 @@ final class PlayerContainer: UIView {
         }
     }
 
-    private func page(for path: String) -> WKWebView {
+    private func page(for path: String) -> PageView {
         makeWebView(URL(string: path, relativeTo: home))
     }
 
@@ -621,13 +618,14 @@ final class PlayerContainer: UIView {
 
     /// The web view to browse in: the page before the video, with the history leading to it,
     /// so that swiping back still works.
-    private func browser(behind page: WKWebView) -> WKWebView {
+    private func browser(behind page: PageView) -> PageView {
         let home = URL(string: "https://m.youtube.com")!
         guard page.backForwardList.backList.contains(where: { $0.url.path != "/watch" }) else {
             return makeWebView(home)
         }
         let browser = makeWebView(nil)
         browser.interactionState = page.interactionState
+        browser.trail = page.trail
         if let previous = browser.backForwardList.backList.last(where: { $0.url.path != "/watch" }) {
             browser.go(to: previous)
         } else {
@@ -679,7 +677,7 @@ final class PlayerContainer: UIView {
         discard(player.webView)
     }
 
-    private func discard(_ webView: WKWebView) {
+    private func discard(_ webView: PageView) {
         webView.pauseAllMediaPlayback()
         webView.configuration.userContentController.removeAllScriptMessageHandlers()
         webView.removeFromSuperview()
@@ -697,7 +695,7 @@ extension PlayerContainer: UIGestureRecognizerDelegate {
 }
 
 private final class MiniPlayer: UIView {
-    let webView: WKWebView
+    let webView: PageView
     var tab = "/"
     var onExpand: () -> Void = {}
     var onClose: () -> Void = {}
@@ -712,7 +710,7 @@ private final class MiniPlayer: UIView {
     private let close = UIButton(type: .system)
     private let playPause = UIButton(type: .system)
 
-    init(webView: WKWebView, video: CGRect, pageSize: CGSize) {
+    init(webView: PageView, video: CGRect, pageSize: CGSize) {
         self.webView = webView
         self.video = video
         super.init(frame: video)
