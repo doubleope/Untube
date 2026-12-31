@@ -74,6 +74,7 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Miniplayer | Browse, tap it, close it | Keeps playing, expands, closes |
 | Background | Leave the app while playing | Audio continues |
 | Paused, then left | Pause a video and leave the app at once | It stays paused |
+| Swiping back without a picture | Open a video from a channel, swipe it down, close it, then swipe back from the left edge | Dark behind the page until the one before appears, never white |
 | Swipe on the buttons | Show the controls, swipe down from the play button, then tap it with a finger that slides a little | Miniplayer without the page's own controls, then play |
 | Paused miniplayer | Pause a video, swipe it down | The button shows play, then follows the video |
 | List kept under a video | Scroll results down, open a video, then swipe it down, or swipe from the left edge | The list is where it was left |

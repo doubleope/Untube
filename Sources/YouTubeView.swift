@@ -46,7 +46,7 @@ struct YouTubeView: UIViewRepresentable {
         }
         configuration.userContentController.add(coordinator, name: Coordinator.fullscreenMessage)
 
-        let webView = WKWebView(frame: .zero, configuration: configuration)
+        let webView = PageView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = coordinator
         webView.uiDelegate = coordinator
         webView.allowsBackForwardNavigationGestures = true
@@ -221,6 +221,27 @@ struct YouTubeView: UIViewRepresentable {
                      for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
             webView.load(action.request)
             return nil
+        }
+    }
+}
+
+private final class PageView: WKWebView {
+    /// Swiping back slides the page off a picture of the one before. The web view throws those
+    /// pictures away when memory runs low, and a page brought back from its history never had them.
+    /// What it then shows instead is plain white.
+    override func didAddSubview(_ subview: UIView) {
+        super.didAddSubview(subview)
+        guard subview.layer.name == "SwipeTransitionContainer" else { return }
+        // It is filled right after being added.
+        DispatchQueue.main.async { [weak subview] in
+            var views = subview.map { [$0] } ?? []
+            while let view = views.popLast() {
+                if view.layer.name == "SwipeSnapshot" {
+                    if view.layer.contents == nil { view.backgroundColor = YouTubeView.pageColor }
+                    return
+                }
+                views += view.subviews
+            }
         }
     }
 }
