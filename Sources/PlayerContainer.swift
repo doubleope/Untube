@@ -17,7 +17,9 @@ final class PlayerContainer: UIView {
     private var mainObservation: NSKeyValueObservation?
     /// The tab a video was reopened over, which swiping it down again goes back to.
     private var returnTab: String?
-    private var mini: MiniPlayer?
+    private var mini: MiniPlayer? {
+        didSet { moveTabs() }
+    }
     /// Follows every finger, for the page to hand a swipe down on its video over to.
     private lazy var swipe = PromptPan(target: self, action: #selector(followSwipe))
     /// How far the finger had gone when the page handed it over, while such a swipe lasts.
@@ -29,6 +31,9 @@ final class PlayerContainer: UIView {
         didSet { tabBar.selected = tab }
     }
     private let tabBar = TabBar()
+    private var isReading = false {
+        didSet { moveTabs() }
+    }
     private let cover = Opening()
     /// Loaded pages out of sight. While `main` shows a video, the current tab's entry is the page
     /// that led to it, ready for the video to be swiped down.
@@ -94,7 +99,9 @@ final class PlayerContainer: UIView {
         parked.values.forEach { $0.webView.frame = bounds }
         spare?.frame = bounds
         let height = tabBar.sizeThatFits(bounds.size).height
-        tabBar.frame = CGRect(x: 0, y: bounds.height - height, width: bounds.width, height: height)
+        // Not its frame, as it may be moved off the screen.
+        tabBar.bounds.size = CGSize(width: bounds.width, height: height)
+        tabBar.center = CGPoint(x: bounds.midX, y: bounds.height - height / 2)
     }
 
     /// Lifts the opening animation once Home has loaded, or after a while without it, as offline.
@@ -118,6 +125,16 @@ final class PlayerContainer: UIView {
 
     func showTabs(_ paths: [String]) {
         tabBar.show(paths)
+    }
+
+    /// Whether the page has put the bar at its top away, and with it the one at the bottom.
+    func setReading(_ isReading: Bool) {
+        self.isReading = isReading
+    }
+
+    /// The miniplayer rests on the bar, which would leave a gap.
+    private func moveTabs() {
+        tabBar.isAway = isReading && mini == nil
     }
 
     func select(tab path: String) {
@@ -164,7 +181,7 @@ final class PlayerContainer: UIView {
                 }
             }
             // Played even after another switch, or the page would be left invisible.
-            page.evaluateJavaScript("window.tubePlay?.()")
+            page.evaluateJavaScript("window.tubePlay?.(); window.tubeReport?.()")
         }
     }
 

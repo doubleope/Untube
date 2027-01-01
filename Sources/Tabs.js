@@ -44,17 +44,37 @@
     // The app draws its own bar over the page's, which stays in place unseen: whether it is the
     // thing on top there says whether a menu, the player or a search is covering it.
     const style = document.createElement('style');
-    style.textContent = 'ytm-pivot-bar-renderer { opacity: 0 !important; }';
+    style.textContent = `
+        ytm-pivot-bar-renderer { opacity: 0 !important; }
+        /* Away, it must not take the taps meant for the list. */
+        [data-tube-reading] ytm-pivot-bar-renderer { pointer-events: none; }
+    `;
     document.documentElement.append(style);
     const items = () => [...document.querySelectorAll('ytm-pivot-bar-item-renderer')];
     let reported;
+    // Scrolling down Subscriptions puts both bars away, as in the YouTube app. Other lists keep them.
+    let reading;
+    const follow = () => {
+        const now = location.pathname === '/feed/subscriptions'
+            && !!document.querySelector('ytm-mobile-topbar-renderer.out');
+        if (now === reading) return;
+        reading = now;
+        document.documentElement.toggleAttribute('data-tube-reading', now);
+        window.webkit.messageHandlers.fullscreen.postMessage({ reading });
+    };
+    window.addEventListener('scroll', () => requestAnimationFrame(follow), { passive: true });
     const report = () => {
         // A page still loading says nothing, so the bar does not blink.
         if (!document.querySelector('ytm-app > .page-container')) return;
-        const box = document.querySelector('ytm-pivot-bar-renderer')?.getBoundingClientRect();
+        follow();
+        const pivot = document.querySelector('ytm-pivot-bar-renderer');
+        const box = pivot?.getBoundingClientRect();
+        // Out of reach of taps, it would seem covered.
+        if (reading && pivot) pivot.style.pointerEvents = 'auto';
         // A video's page never has the bar, but the one before it can still be in place.
         const shown = location.pathname !== '/watch' && box?.height && document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
             ?.closest('ytm-pivot-bar-renderer');
+        if (reading && pivot) pivot.style.pointerEvents = '';
         const bar = shown ? items().map(item => paths[kindOf(item)]).filter(Boolean) : [];
         if (bar.join() === reported) return;
         reported = bar.join();
@@ -62,7 +82,7 @@
     };
     setInterval(report, 200);
     window.tubeReport = () => {
-        reported = undefined;
+        reported = reading = undefined;
         report();
     };
     window.tubeTap = path => {

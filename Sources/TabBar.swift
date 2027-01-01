@@ -14,6 +14,16 @@ final class TabBar: UITabBar, UITabBarDelegate {
         didSet { highlight() }
     }
 
+    /// Slid off the bottom of the screen, while a list is read.
+    var isAway = false {
+        didSet {
+            guard isAway != oldValue else { return }
+            UIView.animate(withDuration: 0.25, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
+                self.transform = self.isAway ? CGAffineTransform(translationX: 0, y: self.bounds.height) : .identity
+            }
+        }
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         delegate = self

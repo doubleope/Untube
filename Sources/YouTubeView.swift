@@ -189,6 +189,10 @@ struct YouTubeView: UIViewRepresentable {
                 if message.webView === container?.main { container?.open(href, thumbnail: rect, image: image) }
                 return
             }
+            if let isReading = body["reading"] as? Bool {
+                if message.webView === container?.main { container?.setReading(isReading) }
+                return
+            }
             if let tabs = (message.body as? [String: [String]])?["bar"] {
                 if message.webView === container?.main { container?.showTabs(tabs) }
                 return
