@@ -11,9 +11,10 @@
 
     const button = document.createElement('button');
     button.setAttribute('aria-label', 'Download in the YouTube app');
+    icon.style.flex = 'none';
     button.append(icon);
-    button.style.cssText = 'display:flex;flex:none;align-items:center;justify-content:center;'
-        + 'width:40px;height:40px;padding:0;border:0;background:none;';
+    button.style.cssText = 'display:flex;align-items:center;justify-content:center;'
+        + 'height:40px;padding:0;border:0;background:none;';
     button.addEventListener('click', event => {
         event.stopPropagation();
         // Otherwise the audio carries on behind the other app.
@@ -21,10 +22,24 @@
         window.webkit.messageHandlers.fullscreen.postMessage('download');
     });
 
+    // With one button more than the site planned for, the row is too wide for a small phone and runs
+    // under the Subscribe button. Each button gives up some of the empty space around its icon.
+    const style = document.createElement('style');
+    const rows = '.ytCompactifyVideoActionBarViewModelActionButtons';
+    style.textContent = `
+        ${rows} { box-sizing: border-box; padding-left: 12px; }
+        ${rows} > * { flex: 0 1 48px !important; min-width: 36px !important; margin-left: -7px !important; }
+        ${rows} :is(toggle-button-view-model, button-view-model) { min-width: 0; }
+        ${rows} > *, ${rows} button-view-model { justify-content: center; }
+    `;
+    const add = () => document.documentElement.appendChild(style);
+    if (document.documentElement) add();
+    else document.addEventListener('DOMContentLoaded', add);
+
     // Placed with Like and Share, before the overflow menu. The row is rebuilt between videos,
     // so it is placed again on the video's own events and on taps.
     const place = () => {
-        const row = document.querySelector('.ytCompactifyVideoActionBarViewModelActionButtons');
+        const row = document.querySelector(rows);
         if (!row) return;
         // The overflow menu can arrive after the rest of the row.
         const more = row.querySelector('yt-overflow-menu-button-view-model');
