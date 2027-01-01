@@ -22,6 +22,7 @@ targets:
     sources: [Sources]
     dependencies:
       - target: Share
+      - target: SafariExtension
     info:
       path: Info.plist
       properties:
@@ -76,3 +77,23 @@ targets:
       configs:
         Release:
           PROVISIONING_PROFILE_SPECIFIER: Untube Share App Store
+  # Passes YouTube links opened in Safari on to Untube.
+  SafariExtension:
+    type: app-extension
+    platform: iOS
+    sources: [SafariExtension]
+    info:
+      path: SafariExtension/Info.plist
+      properties:
+        CFBundleDisplayName: Untube
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.Safari.web-extension
+          NSExtensionPrincipalClass: Handler
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.motrand.Tube.Safari
+      configs:
+        Release:
+          PROVISIONING_PROFILE_SPECIFIER: Untube Safari App Store
