@@ -8,5 +8,8 @@
 - [ ] Find out what building on the website costs, compared with a native app on YouTube's API: speed, memory, mobile data, and what each one can't do. Include whether our own changes to the site slow it down, by timing the same steps with our scripts on and off. The plan is to stay with the website either way, this is to know how big the difference is. Memory is already measured against the YouTube app (item above), data and speed are not. An app on the official API would still play videos in YouTube's embedded web player, so compare with that as well as with the YouTube app
 - [ ] Match the real YouTube app. Claude can now use it on the iPhone 13 mini, signed in with a throwaway account, through a UI test that taps, swipes and reads what is on screen. Go through the rest of the app and add every difference here, then fix them one by one, checking each against the YouTube app again. Found on 2026-12-31 with YouTube 21.51.1, sizes in points on a 375 wide screen:
   - Swiping sideways on a channel goes to the next tab in YouTube. A separate, harder job
-  - Subscribed button: on the 13 mini it runs into the like button under a video, as the download button takes up room. YouTube has no download button in that row
+  - Subscribe button: on the 13 mini it runs into the like button under a video, as the download button takes up room. YouTube has no download button in that row
+  - Progress line: with its controls hidden, YouTube still shows how far the video is as a thin white line along the bottom of it. Untube shows nothing
+  - Closing panels: in YouTube pulling down anywhere in the description closes it, when it is scrolled to the top. In Untube only its small handle does
+  - Small things, not worth much: the comments have Top, Topics and Newest at the top in YouTube, and its controls have an arrow for the miniplayer and a cast button
   - Video page: nothing to do, the video is 375 by 211 right under the status bar in both
