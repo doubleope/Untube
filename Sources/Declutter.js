@@ -78,6 +78,13 @@
         .tube-search .tube-last-text .tube-last-title { -webkit-line-clamp: 2; color: #f1f1f1; font-size: 14px;
             line-height: 18px; }
 
+        /* Private and deleted videos in a playlist, which have neither a channel nor a length. Said at
+           the end, as the first of them may only load later and would push the list down. */
+        ytm-playlist-video-renderer:has(.YtmCompactMediaItemSubhead:empty):has(.thumbnailBottomOverlayGroupHost:empty) {
+            display: none !important; }
+        ytm-playlist-video-list-renderer:has(.YtmCompactMediaItemSubhead:empty):has(.thumbnailBottomOverlayGroupHost:empty)::after {
+            content: 'Unavailable videos are hidden'; display: block; padding: 16px 12px; color: #aaa; font-size: 12px; }
+
         /* The site places the line under the chosen tab by adding up the tabs before it, and still
            counts the space next to the hidden one. */
         yt-tab-group-shape .tabGroupShapeSlider { transition-property: transform, width, translate; }
