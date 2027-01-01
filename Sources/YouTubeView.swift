@@ -41,7 +41,7 @@ struct YouTubeView: UIViewRepresentable {
         for script in [Coordinator.downloadScript, Coordinator.bufferScript, Coordinator.animationsScript,
                        Coordinator.queueScript, Coordinator.tabsScript,
                        Coordinator.openScript, Coordinator.tapsScript, Coordinator.placeScript, Coordinator.blueScript,
-                       Coordinator.channelScript, Coordinator.lineScript] {
+                       Coordinator.channelScript, Coordinator.lineScript, Coordinator.keyboardScript] {
             configuration.userContentController.addUserScript(
                 WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
@@ -53,6 +53,7 @@ struct YouTubeView: UIViewRepresentable {
         webView.allowsBackForwardNavigationGestures = true
         webView.isOpaque = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.hideKeyboardBar()
         webView.backgroundColor = pageColor
         if let url { webView.load(URLRequest(url: url)) }
         return webView
@@ -77,6 +78,7 @@ struct YouTubeView: UIViewRepresentable {
         static let placeScript = script("Place")
         static let channelScript = script("Channel")
         static let lineScript = script("Line")
+        static let keyboardScript = script("Keyboard")
         static let lastScript = script("Last")
         static let blueScript = script("Blue")
         // Only iOS 26 has a glass bar worth swapping YouTube's for.
