@@ -127,7 +127,7 @@
         remember();
         return { places: [...places], place: places.get(current) || null, pictured: pictures().length > 0 };
     };
-    window.tubeReturn = async ({ place, pictured, places: earlier = [] }) => {
+    window.tubeRestore = async ({ place, pictured, places: earlier = [] }) => {
         // For swiping further back.
         for (const [address, left] of earlier) places.set(address, left);
         if (place) {

@@ -390,7 +390,7 @@ final class PlayerContainer: UIView {
                 page.evaluateJavaScript("!!document.querySelector('ytm-app > .page-container')") { isThere, _ in
                     guard isThere as? Bool == true, !hasAsked else { return }
                     hasAsked = true
-                    page.callAsyncJavaScript("await window.tubeReturn(place)", arguments: ["place": kept.place],
+                    page.callAsyncJavaScript("await window.tubeRestore(place)", arguments: ["place": kept.place],
                                              in: nil, in: .page) { _ in lift() }
                 }
             }
