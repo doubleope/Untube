@@ -167,6 +167,8 @@
         html.tube-queued ytm-playlist-panel-entry-point,
         html.tube-queued .playlist-entrypoint-background-protection { display: none !important; }
         html:not([data-tube-path="/watch"]) :is(.tube-next, .tube-list) { display: none; }
+        /* The comments and the description have things of their own down there. */
+        html:has(panel-container > ytm-engagement-panel) .tube-next { display: none; }
         @media (orientation: landscape) { .tube-next, .tube-list { display: none; } }
     `;
 
