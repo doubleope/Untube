@@ -131,7 +131,7 @@
     };
 
     // Swipe up to float the video, on the video when upright and from the lower third in
-    // fullscreen. Swipe down leaves fullscreen, or shrinks an upright video to the miniplayer.
+    // fullscreen. Swipe down shrinks an upright video to the miniplayer, and does nothing in fullscreen.
     // Swipe sideways to enter or leave fullscreen. Upward drags in fullscreen would open the list
     // of other videos, so they are kept from the page, which needs these listeners to be
     // registered before its own.
@@ -207,7 +207,6 @@
             // gesture WebKit asks for.
             if (vertical < 0 && (!current || start.clientY > innerHeight * 2 / 3))
                 window.webkit.messageHandlers.fullscreen.postMessage('pip');
-            else if (vertical > 0 && current) exit();
         }, { capture: true, passive: false });
     }
 

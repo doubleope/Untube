@@ -1,6 +1,5 @@
 # TODO
 
-- [ ] Swiping down in fullscreen should not leave fullscreen
 - [ ] Memory, what is left: dropping hidden pages while a video is open took Untube on an iPhone 16e from about 1,340 to 750 MB playing, and from 1,420 to 940 MB with the miniplayer (measured 2026-12-30 before, 2026-12-31 after, one run each). The YouTube app uses about 260 MB for both. Home before any video is now the biggest gap, about 810 MB against 190, because every tab is still loaded ahead there. Try loading a tab only when it is first tapped, and time how long that first tap then takes. With the miniplayer, about 150 MB is the spare page kept ready for the next video. Also look at dropping pages when iOS warns about memory
 - [ ] The bar at the top of a page (title or logo, and search) can stay hidden after scrolling down, opening another page and going back, even at the top of the page. Scrolling up should show it again. The website does this by itself too, on a plain step back in its history
 - [ ] Watch together: a friend on Untube sees the same video, with play, pause and seeking in sync (try SharePlay first, which needs no server of our own)
