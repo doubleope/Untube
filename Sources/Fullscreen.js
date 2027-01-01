@@ -24,6 +24,12 @@
            video changed while fullscreen. */
         html:not(:has([data-tube-fullscreen])) ytm-cinematic-container-renderer.fullscreen { display: none !important; }
         html:has([data-tube-fullscreen]) bottom-sheet-container { z-index: 2147483647 !important; }
+        /* The row with like and share lies over the time and the button that leaves fullscreen. They
+           go above it, as in the YouTube app, and the empty part of the row lets taps through. */
+        [data-tube-fullscreen]:has(.fullscreen-action-menu) :is(.player-controls-bottom, yt-progress-bar) {
+            translate: 0 -48px; }
+        .fullscreen-action-menu, .fullscreen-action-menu * { pointer-events: none; }
+        .fullscreen-action-menu button, .fullscreen-action-menu button * { pointer-events: auto; }
         /* The "More videos" suggestions that come up with the controls. */
         ytm-fullscreen-related-videos-entry-point-view-model, .ytmFullscreenRelatedVideosEntryPointViewModelHost,
         .fullscreen-recommendations-wrapper, .fullscreen-watch-next-entrypoint-wrapper,
@@ -94,11 +100,14 @@
     define(HTMLVideoElement.prototype, ['webkitExitFullscreen', 'webkitExitFullScreen'], { value: exit });
     define(HTMLVideoElement.prototype, ['webkitDisplayingFullscreen'], { get: () => !!current });
 
+    // The site only notices when it is the video that goes fullscreen, as with its own button.
+    const enterPlayer = player => enter.call(player.querySelector('video') ?? player);
+
     // Called by the app when the phone itself is turned. Only a video being watched goes fullscreen.
     window.tubeRotate = landscape => {
         if (!landscape) return exit();
         const player = location.pathname === '/watch' && document.getElementById('player-container-id');
-        if (player && !current) enter.call(player);
+        if (player && !current) enterPlayer(player);
     };
 
     // Swipe up to float the video, on the video when upright and from the lower third in
@@ -170,7 +179,7 @@
             if (sideways) {
                 if (Math.abs(dx) < 60) return;
                 if (current) exit();
-                else enter.call(document.getElementById('player-container-id'));
+                else enterPlayer(document.getElementById('player-container-id'));
                 return;
             }
             if (Math.abs(dy) < 60) return;
