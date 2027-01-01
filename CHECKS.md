@@ -12,6 +12,7 @@ Open m.youtube.com at a phone size, put each page in the state shown, and confir
 | Any page | `.topbar-button-search-button`, `ytm-mobile-topbar-renderer .icon-microphone_on button` | home search card |
 | Home | `[tab-identifier="FEwhat_to_watch"]`, `ytm-rich-grid-renderer`, `ytm-feed-filter-chip-bar-renderer` | hiding the feed |
 | Any page | `ytm-pivot-bar-renderer`, `ytm-pivot-bar-item-renderer` containing `pivot-w2w`, `pivot-subs`, `pivot-you`, `pivot-shorts` | bottom tabs, hiding Shorts |
+| Channel | `ytm-single-column-browse-results-renderer` holding `.single-column-browse-results-tab-bar` with `yt-tab-group-shape`, and `.tab-content` with all but one `hidden` | channel tabs |
 | Any page with Shorts | `ytm-reel-shelf-renderer`, `ytm-shorts-lockup-view-model`, `a[href^="/shorts/"]`, on a channel `yt-tab-shape[tab-title="Shorts"]` | hiding Shorts |
 | Video page | `ytm-watch` | showing a video opened from a list |
 | Watch page | `#movie_player` with `getVideoData`, `getPlayerState`, `unMute`; class `ad-showing` during ads | queue, fullscreen |
@@ -94,7 +95,8 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Return from picture-in-picture | Swipe up to float the video, then reopen the app | The video is back in the player and still playing |
 | Tabs | Tap each tab | Switches at once with a short rise |
 | Slides | Open a menu, comments, a playlist, search results, then back | Each slides in and out |
-| Pictures of steps back | From a search open a channel, scroll, open its Videos tab, switch tabs, watch a video for 5 seconds, swipe it down, return to the first tab, swipe back twice | Each page slides in from a picture of how it was left, never white, then settles at the same place |
+| Channel tabs | On a channel scroll a little, tap each tab, scroll far down, tap two others and return to the first, then swipe back once | The header stays where it is, a spinner shows under the tabs, the row of tabs stays at the top of the screen further down, and each tab is where it was left. The swipe leaves the channel |
+| Pictures of steps back | From a search open a channel, scroll, open one of its playlists, switch tabs, watch a video for 5 seconds, swipe it down, return to the first tab, swipe back twice | Each page slides in from a picture of how it was left, never white, then settles at the same place |
 | Playlist | Open a playlist video, tap its "Next" bar | List opens |
 | Download | Tap the download button | Video pauses, asks for the YouTube app |
 
