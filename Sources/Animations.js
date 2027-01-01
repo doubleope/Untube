@@ -116,13 +116,38 @@
     // Back swaps the page too. The app takes a picture of it first and then calls tubeBack, so
     // that the picture can slide off the page before.
     let arrow = null;
+    // The site has its arrow in playlists only. Every page opened from another gets one here, in
+    // place of the logo.
+    const roots = ['/', '/feed/subscriptions', '/feed/library', '/feed/you'];
+    const back = document.createElement('style');
+    const deep = `html:not(${roots.map(path => `[data-tube-path="${path}"]`).join()}) ytm-home-logo`;
+    const shape = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10.293 4.293 2.586 12l7.707 7.706a1 1 0 101.414-1.413L6.414 13H20a1 1 0 000-2H6.414l5.293-5.292a1 1 0 00-1.414-1.415Z'/%3E%3C/svg%3E")`;
+    back.textContent = `
+        ${deep}, ${deep} button { width: 48px !important; }
+        ${deep} button { position: relative; }
+        ${deep} button > * { visibility: hidden; }
+        ${deep} button::after { content: ''; position: absolute; left: 12px; top: 12px; width: 24px; height: 24px;
+            background: var(--yt-spec-text-primary, #f1f1f1); -webkit-mask: ${shape} center / 24px no-repeat; }
+    `;
+    document.addEventListener('DOMContentLoaded', () => document.head.append(back));
     let returning = false;
     window.addEventListener('click', event => {
-        const button = event.target.closest?.('.mobile-topbar-back-arrow');
-        if (!button || returning) return;
+        const own = event.target.closest?.('.mobile-topbar-back-arrow');
+        const logo = event.target.closest?.('ytm-home-logo');
+        if (logo && roots.includes(location.pathname)) {
+            // The site would open Home in this tab.
+            if (location.pathname === '/') return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            window.webkit.messageHandlers.fullscreen.postMessage({ tab: '/' });
+            return;
+        }
+        if (!(own || logo) || returning) return;
+        // A page opened first has none before it, and the logo leads to Home.
+        if (logo && !(window.navigation?.canGoBack ?? history.length > 1)) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        arrow = button;
+        arrow = own;
         window.webkit.messageHandlers.fullscreen.postMessage('back');
     }, { capture: true });
     window.tubeBack = () => new Promise(resolve => {
@@ -136,7 +161,8 @@
         const timeout = setTimeout(arrived, 1000);
         window.addEventListener('state-navigateend', arrived);
         returning = true;
-        arrow?.click();
+        if (arrow) arrow.click();
+        else history.back();
         returning = false;
     });
 
