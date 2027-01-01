@@ -510,7 +510,7 @@ final class PlayerContainer: UIView {
         addSubview(player)
         page.evaluateJavaScript("document.documentElement.toggleAttribute('data-tube-mini', true); window.tubePlayback?.()")
         // Clear of the tab bar.
-        player.area = bounds.inset(by: UIEdgeInsets(top: safeAreaInsets.top, left: 8,
+        player.area = bounds.inset(by: UIEdgeInsets(top: safeAreaInsets.top + 8, left: 8,
                                                     bottom: safeAreaInsets.bottom + 56, right: 8))
         // Untouchable until it has arrived, as catching it halfway would leave it half shrunk.
         player.isUserInteractionEnabled = false
@@ -590,6 +590,7 @@ final class PlayerContainer: UIView {
         animator.addAnimations { self.shrink(to: 1) }
         animator.addCompletion { _ in
             player.isUserInteractionEnabled = true
+            player.settle()
             self.dropCurtain()
         }
         animator.startAnimation()
@@ -662,9 +663,9 @@ final class PlayerContainer: UIView {
         }
     }
 
-    func showPlayback(of webView: WKWebView, paused: Bool) {
+    func showPlayback(of webView: WKWebView, paused: Bool, ratio: CGFloat, played: CGFloat) {
         guard let mini, mini.webView === webView else { return }
-        mini.showPlayback(paused: paused)
+        mini.showPlayback(paused: paused, ratio: ratio, played: played)
     }
 
     private func close() {
@@ -709,10 +710,19 @@ private final class MiniPlayer: UIView {
     private let screen = UIView()
     private let close = UIButton(type: .system)
     private let playPause = UIButton(type: .system)
+    private let line = UIView()
+    private var played: CGFloat = 0
+    /// Width over height of the picture itself, which can leave black bars in the player.
+    private var ratio: CGFloat
+    /// The corner it rests in, and whether a double tap has made it as wide as its area.
+    private var isRight = true
+    private var isBottom = true
+    private var isLarge = false
 
     init(webView: PageView, video: CGRect, pageSize: CGSize) {
         self.webView = webView
         self.video = video
+        ratio = video.width / video.height
         super.init(frame: video)
         clipsToBounds = true
         backgroundColor = .black
@@ -730,16 +740,31 @@ private final class MiniPlayer: UIView {
         let drag = PromptPan(target: self, action: #selector(drag))
         drag.maximumNumberOfTouches = 1
         addGestureRecognizer(drag)
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(expand)))
+        let resize = UITapGestureRecognizer(target: self, action: #selector(resize))
+        resize.numberOfTapsRequired = 2
+        addGestureRecognizer(resize)
+        let tap = UITapGestureRecognizer(target: self, action: #selector(expand))
+        tap.require(toFail: resize)
+        addGestureRecognizer(tap)
+        line.backgroundColor = UIColor(red: 74 / 255, green: 118 / 255, blue: 214 / 255, alpha: 1)
+        line.alpha = 0
+        addSubview(line)
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
-    /// Where it shrinks to: the bottom right corner of `area`.
+    /// The part of the player the picture fills.
+    private var picture: CGSize {
+        ratio > video.width / video.height ? CGSize(width: video.width, height: video.width / ratio)
+            : CGSize(width: video.height * ratio, height: video.height)
+    }
+    /// Where it rests, which starts out as the bottom right corner of `area`.
     private var corner: CGRect {
-        let width: CGFloat = 220
-        let height = video.height * width / video.width
-        return CGRect(x: area.maxX - width, y: area.maxY - height, width: width, height: height)
+        // No taller than wide, or an upright video would cover most of the page.
+        let width = (isLarge ? area.width : 192) * min(1, picture.width / picture.height)
+        let height = width * picture.height / picture.width
+        return CGRect(x: isRight ? area.maxX - width : area.minX, y: isBottom ? area.maxY - height : area.minY,
+                      width: width, height: height)
     }
     /// How far down that is.
     var drop: CGFloat { corner.minY - video.minY }
@@ -749,7 +774,8 @@ private final class MiniPlayer: UIView {
         let between = { (from: CGFloat, to: CGFloat) in from + (to - from) * progress }
         frame = CGRect(x: between(video.minX, corner.minX), y: between(video.minY, corner.minY),
                        width: between(video.width, corner.width), height: between(video.height, corner.height))
-        let scale = bounds.width / video.width
+        // The bars around the picture are cut off along the way.
+        let scale = bounds.width / between(video.width, picture.width)
         screen.transform = CGAffineTransform(scaleX: scale, y: scale)
         screen.center = CGPoint(x: bounds.midX, y: bounds.midY)
         layer.cornerRadius = 10 * progress
@@ -758,6 +784,27 @@ private final class MiniPlayer: UIView {
         // Only once it is nearly there.
         close.alpha = max(0, progress * 4 - 3)
         playPause.alpha = close.alpha
+        line.alpha = close.alpha
+        placeLine()
+    }
+
+    private func placeLine() {
+        line.frame = CGRect(x: 0, y: bounds.height - 2, width: bounds.width * played, height: 2)
+    }
+
+    /// Moves to where it rests, `speed` being how fast a finger let it go.
+    func settle(speed: CGPoint = .zero) {
+        let end = corner
+        guard frame != end else { return }
+        glide?.stopAnimation(true)
+        // The spring takes speed as a share of the distance left.
+        let share = { (speed: CGFloat, distance: CGFloat) in abs(distance) < 1 ? 0 : speed / distance }
+        let spring = UISpringTimingParameters(dampingRatio: 1, initialVelocity: CGVector(
+            dx: share(speed.x, end.midX - center.x), dy: share(speed.y, end.midY - center.y)))
+        let glide = UIViewPropertyAnimator(duration: 0.4, timingParameters: spring)
+        glide.addAnimations { self.shrink(to: 1) }
+        glide.startAnimation()
+        self.glide = glide
     }
 
     private func inside(_ center: CGPoint) -> CGPoint {
@@ -786,15 +833,9 @@ private final class MiniPlayer: UIView {
             let speed = gesture.velocity(in: superview)
             // How far a throw carries, in seconds at the speed it was let go.
             let reach: CGFloat = 0.18
-            let end = inside(CGPoint(x: center.x + speed.x * reach, y: center.y + speed.y * reach))
-            // The spring takes speed as a share of the distance left.
-            let share = { (speed: CGFloat, distance: CGFloat) in abs(distance) < 1 ? 0 : speed / distance }
-            let spring = UISpringTimingParameters(dampingRatio: 1, initialVelocity: CGVector(
-                dx: share(speed.x, end.x - center.x), dy: share(speed.y, end.y - center.y)))
-            let glide = UIViewPropertyAnimator(duration: 0.6, timingParameters: spring)
-            glide.addAnimations { self.center = end }
-            glide.startAnimation()
-            self.glide = glide
+            if !isLarge { isRight = center.x + speed.x * reach > area.midX }
+            isBottom = center.y + speed.y * reach > area.midY
+            settle(speed: speed)
         default:
             break
         }
@@ -818,8 +859,25 @@ private final class MiniPlayer: UIView {
         webView.evaluateJavaScript(script)
     }
 
-    func showPlayback(paused: Bool) {
+    func showPlayback(paused: Bool, ratio: CGFloat, played: CGFloat) {
         playPause.setImage(UIImage(systemName: paused ? "play.fill" : "pause.fill"), for: .normal)
+        self.played = min(1, max(0, played))
+        placeLine()
+        // An ad can have another shape than the video after it.
+        guard ratio > 0, abs(ratio - self.ratio) > 0.01 else { return }
+        self.ratio = ratio
+        if isUserInteractionEnabled { settle() }
+    }
+
+    /// Two quick taps on a button are meant for the button.
+    override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        !(gesture is UITapGestureRecognizer)
+            || ![close, playPause].contains { $0.frame.contains(gesture.location(in: self)) }
+    }
+
+    @objc private func resize() {
+        isLarge.toggle()
+        settle()
     }
 
     @objc private func expand() { onExpand() }

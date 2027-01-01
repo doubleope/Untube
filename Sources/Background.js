@@ -41,12 +41,22 @@
         if (wasPlaying && video?.paused) video.play();
     };
 
-    // The miniplayer's button shows what the video is doing, whoever started or stopped it.
+    // The miniplayer's button shows what the video is doing, whoever started or stopped it, its line
+    // how far the video is, and its shape is the picture's own. A live video has no length.
     window.tubePlayback = () => {
         const video = document.querySelector('video');
-        if (video) window.webkit.messageHandlers.fullscreen?.postMessage({ paused: video.paused });
+        if (!video) return;
+        window.webkit.messageHandlers.fullscreen?.postMessage({
+            paused: video.paused,
+            ratio: video.videoHeight ? video.videoWidth / video.videoHeight : 0,
+            played: Number.isFinite(video.duration) && video.duration ? video.currentTime / video.duration : 0,
+        });
     };
     for (const name of ['play', 'pause']) document.addEventListener(name, () => window.tubePlayback(), true);
+    for (const name of ['timeupdate', 'resize']) document.addEventListener(name, event => {
+        if (event.target.tagName === 'VIDEO' && document.documentElement.hasAttribute('data-tube-mini'))
+            window.tubePlayback();
+    }, true);
 
     // Coming back to the app brings the floating video back too, as the YouTube app does.
     window.tubeReturn = () => {

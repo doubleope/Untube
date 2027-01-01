@@ -89,7 +89,8 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Back to a list | Scroll far down search results, open a channel from there, swipe back | The same video is where it was on screen. Very far down, a spinner shows for a second or two first |
 | Last video on Home | Signed in, watch a few minutes of a video, close it and tap its card on Home. Then watch part of one on another device and return to the app. Then watch one to its end | The card shows the first video of the You page's history that is not a Short, within a second or two, and carries on where it stopped. A blue line on its picture is as long as on the You page. After the end the card is gone |
 | Channel from a video | Tap the channel's picture, then a commenter's, and reopen the video each time | The channel opens with the video still playing in the corner. No flash of the list before it |
-| Moving the miniplayer | Drag it, let go, then open it and swipe it down again | It moves at once, glides a little when thrown and stays there, clear of the tab bar and the screen's edges. The swipe down lands in the bottom right corner again |
+| Moving the miniplayer | Drag it, let go in the middle, throw it, then open it and swipe it down again | It moves at once and goes to the nearest corner, clear of the tab bar and the screen's edges. The swipe down lands in the bottom right corner again |
+| Miniplayer size | Double tap it, twice. Try a 16:9 video and a wide film, part of the way in | As wide as the screen, then small again, with no black bars. A blue line along the bottom shows how far the video is |
 | Return from picture-in-picture | Swipe up to float the video, then reopen the app | The video is back in the player and still playing |
 | Tabs | Tap each tab | Switches at once with a short rise |
 | Slides | Open a menu, comments, a playlist, search results, then back | Each slides in and out |

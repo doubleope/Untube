@@ -162,8 +162,11 @@ struct YouTubeView: UIViewRepresentable {
                 if message.webView === container?.main { container?.main.leave() }
                 return
             }
-            if let paused = (message.body as? [String: Any])?["paused"] as? Bool {
-                if let webView = message.webView { container?.showPlayback(of: webView, paused: paused) }
+            if let playback = message.body as? [String: Any], let paused = playback["paused"] as? Bool {
+                if let webView = message.webView {
+                    container?.showPlayback(of: webView, paused: paused, ratio: playback["ratio"] as? Double ?? 0,
+                                            played: playback["played"] as? Double ?? 0)
+                }
                 return
             }
             if let tab = (message.body as? [String: String])?["tab"] {
