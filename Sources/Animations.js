@@ -47,6 +47,54 @@
         };
     }, { capture: true });
 
+    // Closing a panel by its small handle is the site's own. The YouTube app takes a pull down from
+    // anywhere on it once it is scrolled to the top.
+    let pull = null;
+    const closing = sheet => sheet.querySelector(`.engagement-panel-section-list-header .close-button button,
+        .ytVideoTitleHeaderViewModelHeaderButton button, .playlist-engagement-panel-header-close-button button`);
+    const atTop = (element, sheet) => {
+        for (; element && element !== sheet.parentElement; element = element.parentElement)
+            if (element.scrollTop > 0) return false;
+        return true;
+    };
+    window.addEventListener('touchstart', event => {
+        const sheet = event.target.closest?.('.engagement-panel-section-list-background');
+        pull = null;
+        if (!sheet || event.touches.length > 1 || !closing(sheet) || !atTop(event.target, sheet)
+            || event.target.closest('.engagement-panel-drag-container, input, textarea, [contenteditable]')) return;
+        const { clientX: x, clientY: y } = event.touches[0];
+        pull = { sheet, x, y, at: performance.now(), pulling: null };
+    }, { capture: true, passive: true });
+    window.addEventListener('touchmove', event => {
+        if (!pull) return;
+        const { clientX, clientY } = event.touches[0];
+        const down = clientY - pull.y;
+        // The first movement decides, as scrolling cannot be stopped later.
+        pull.pulling ??= down > Math.abs(clientX - pull.x);
+        if (!pull.pulling) { pull = null; return; }
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        pull.sheet.style.transform = `translateY(${Math.max(0, down)}px)`;
+    }, { capture: true, passive: false });
+    for (const name of ['touchend', 'touchcancel']) window.addEventListener(name, event => {
+        if (!pull?.pulling) { pull = null; return; }
+        const { sheet, y, at } = pull;
+        pull = null;
+        event.stopImmediatePropagation();
+        const down = event.changedTouches[0].clientY - y;
+        const fast = down > 40 && down / (performance.now() - at) > 0.5;
+        const from = sheet.style.transform;
+        if (name === 'touchend' && (fast || down > sheet.clientHeight / 3)) {
+            closing(sheet)?.click();
+            // Once it is off the screen, as the site can use the same one again.
+            setTimeout(() => { sheet.style.transform = ''; }, 350);
+        } else {
+            sheet.style.transform = '';
+            sheet.animate([{ transform: from }, { transform: 'none' }],
+                { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
+        }
+    }, { capture: true });
+
     // Only the arrow of the playlist's "Next" bar opens the list, where the YouTube app takes a tap
     // anywhere on the bar. The click iOS makes from such a tap misses the bar, so the touch is read.
     let pressed = null;
