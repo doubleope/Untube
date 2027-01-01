@@ -10,6 +10,7 @@ final class PageView: WKWebView {
     private var arriving: (index: Int, image: UIImage)?
     /// A swipe that has begun but is not on screen yet.
     private weak var swipe: UIView?
+    private lazy var refresh = Refresh(page: self)
 
     /// A picture on disk, deleted along with the last trail it is part of.
     final class Step {
@@ -104,6 +105,7 @@ final class PageView: WKWebView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         _ = watchingAddress
+        _ = refresh
     }
 
     private func fill(_ view: UIView, in container: UIView) {
