@@ -735,10 +735,17 @@ private final class MiniPlayer: UIView {
     private var isRight = true
     private var isBottom = true
     private var isLarge = false
+    /// Pushed off the side, with only a strip left to bring it back with.
+    private var isTucked = false
+    private static let strip: CGFloat = 32
+    private let pageWidth: CGFloat
+    private let handle = UIButton(type: .system)
+    private let arrow = UIImageView()
 
     init(webView: PageView, video: CGRect, pageSize: CGSize) {
         self.webView = webView
         self.video = video
+        pageWidth = pageSize.width
         ratio = video.width / video.height
         super.init(frame: video)
         clipsToBounds = true
@@ -766,6 +773,18 @@ private final class MiniPlayer: UIView {
         line.backgroundColor = UIColor(red: 74 / 255, green: 118 / 255, blue: 214 / 255, alpha: 1)
         line.alpha = 0
         addSubview(line)
+        handle.backgroundColor = UIColor(white: 0.25, alpha: 1)
+        arrow.tintColor = .white
+        arrow.bounds.size = CGSize(width: 14, height: 36)
+        arrow.contentMode = .center
+        handle.addSubview(arrow)
+        handle.accessibilityLabel = "Show miniplayer"
+        handle.alpha = 0
+        handle.addAction(UIAction { [weak self] _ in
+            self?.isTucked = false
+            self?.settle()
+        }, for: .touchUpInside)
+        addSubview(handle)
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -780,7 +799,9 @@ private final class MiniPlayer: UIView {
         // No taller than wide, or an upright video would cover most of the page.
         let width = (isLarge ? area.width : 192) * min(1, picture.width / picture.height)
         let height = width * picture.height / picture.width
-        return CGRect(x: isRight ? area.maxX - width : area.minX, y: isBottom ? area.maxY - height : area.minY,
+        let x = isTucked ? (isRight ? pageWidth - Self.strip : Self.strip - width)
+            : (isRight ? area.maxX - width : area.minX)
+        return CGRect(x: x, y: isBottom ? area.maxY - height : area.minY,
                       width: width, height: height)
     }
     /// How far down that is.
@@ -803,6 +824,21 @@ private final class MiniPlayer: UIView {
         playPause.alpha = close.alpha
         line.alpha = close.alpha
         placeLine()
+        cover()
+    }
+
+    /// Turns into a plain strip the further it is off the side.
+    private func cover() {
+        let hidden = max(frame.maxX - pageWidth, -frame.minX)
+        let share = hidden / max(1, bounds.width - Self.strip)
+        handle.alpha = min(1, max(0, share * 2 - 1))
+        handle.frame = bounds
+        let isOffRight = center.x > pageWidth / 2
+        arrow.image = UIImage(systemName: isOffRight ? "chevron.compact.left" : "chevron.compact.right",
+                              withConfiguration: UIImage.SymbolConfiguration(pointSize: 24))
+        // In the middle of the strip that stays on screen.
+        let aside = (bounds.width - Self.strip) / 2
+        arrow.center = CGPoint(x: bounds.midX + (isOffRight ? -aside : aside), y: bounds.midY)
     }
 
     private func placeLine() {
@@ -829,11 +865,12 @@ private final class MiniPlayer: UIView {
         return CGPoint(x: min(max(center.x, reach.minX), reach.maxX), y: min(max(center.y, reach.minY), reach.maxY))
     }
 
-    /// Past the edge of its area it follows the finger less and less, instead of hitting a wall.
+    /// Past the top or bottom of its area it follows the finger less and less, instead of hitting a
+    /// wall. It can leave by the sides.
     private func resisting(_ center: CGPoint) -> CGPoint {
         let edge = inside(center)
         let give = { (over: CGFloat) in over * 60 / (60 + abs(over)) }
-        return CGPoint(x: edge.x + give(center.x - edge.x), y: edge.y + give(center.y - edge.y))
+        return CGPoint(x: center.x, y: edge.y + give(center.y - edge.y))
     }
 
     @objc private func drag(_ gesture: PromptPan) {
@@ -846,11 +883,17 @@ private final class MiniPlayer: UIView {
             }
             let moved = gesture.moved
             center = resisting(CGPoint(x: dragStart.x + moved.x, y: dragStart.y + moved.y))
+            cover()
         case .ended, .cancelled:
             let speed = gesture.velocity(in: superview)
             // How far a throw carries, in seconds at the speed it was let go.
             let reach: CGFloat = 0.18
-            if !isLarge { isRight = center.x + speed.x * reach > area.midX }
+            let end = center.x + speed.x * reach
+            // Thrown across from the other side it stops in the corner.
+            let isPastRight = center.x > area.maxX - bounds.width / 2 && end > pageWidth
+            let isPastLeft = center.x < area.minX + bounds.width / 2 && end < 0
+            isTucked = isPastRight || isPastLeft
+            if !isLarge || isTucked { isRight = end > area.midX }
             isBottom = center.y + speed.y * reach > area.midY
             settle(speed: speed)
         default:
