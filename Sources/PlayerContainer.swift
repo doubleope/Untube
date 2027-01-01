@@ -50,6 +50,8 @@ final class PlayerContainer: UIView {
     /// A page loaded ahead, for a video tapped in a list to open in.
     private var spare: PageView?
     private var opening: NSKeyValueObservation?
+    /// A link from another app that is still to be opened.
+    private var link: YouTubeLink?
     private var flight: Flight?
     /// The pages videos opened in that way, over the list they were tapped in.
     private let overLists = NSHashTable<PageView>.weakObjects()
@@ -225,9 +227,57 @@ final class PlayerContainer: UIView {
         stock()
     }
 
+    /// Opens a link from another app, once the app has started far enough for it.
+    func open(_ link: YouTubeLink) {
+        let isWaiting = self.link != nil
+        self.link = link
+        if !isWaiting { openLink() }
+    }
+
+    private func openLink(tries: Int = 80) {
+        guard let link else { return }
+        let isWatching = main.url?.path == "/watch"
+        let isSettled = opening == nil && curtain == nil && cover.superview == nil
+        let isReady = link.video == nil ? bounds.height > bounds.width : isWatching || spare?.isLoading == false
+        guard tries == 0 || (isSettled && isReady) else {
+            // Anything but a video needs the phone upright.
+            if link.video == nil { main.evaluateJavaScript("window.tubeRotate?.(false)") }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.openLink(tries: tries - 1) }
+            return
+        }
+        self.link = nil
+        if let video = link.video {
+            if isWatching {
+                // The video that was playing stays one step back.
+                if YouTubeLink(main.url)?.video != video { openInPlace(link.path) }
+            } else {
+                open(link.path, thumbnail: .zero, image: nil, isLink: true)
+            }
+            return
+        }
+        guard let url = URL(string: link.path, relativeTo: home) else { return }
+        guard isWatching else {
+            main.load(URLRequest(url: url))
+            return
+        }
+        main.evaluateJavaScript("""
+            (() => {
+                const { x, y, width, height } = document.getElementById('player-container-id').getBoundingClientRect();
+                return [x, y, width, height];
+            })()
+            """) { [weak self] result, _ in
+            guard let self else { return }
+            guard let side = result as? [Double], side.count == 4, side[3] > 0 else {
+                main.load(URLRequest(url: url))
+                return
+            }
+            visit(link.path, detail: "", video: CGRect(x: side[0], y: side[1], width: side[2], height: side[3]))
+        }
+    }
+
     /// Opens a tapped video over the page it was tapped in, which is left untouched.
     /// `thumbnail` is where its picture is in that page.
-    func open(_ href: String, thumbnail: CGRect, image: URL?) {
+    func open(_ href: String, thumbnail: CGRect, image: URL?, isLink: Bool = false) {
         guard opening == nil else { return }
         let id = { (address: URL?) in
             address.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: true) }?
@@ -241,8 +291,9 @@ final class PlayerContainer: UIView {
         flight?.end()
         flight = Flight(from: thumbnail, image: image, of: main, into: self, under: tabBar)
         flight?.onCovered = { [weak self] in self?.bringBackTabs() }
+        let link = isLink ? href : nil
         guard let page = spare, !page.isLoading else {
-            openInPlace()
+            openInPlace(link)
             return
         }
         spare = nil
@@ -251,7 +302,7 @@ final class PlayerContainer: UIView {
             guard let self, opening != nil else { return }
             opening = nil
             discard(page)
-            openInPlace()
+            openInPlace(link)
             stock()
         }
         opening = page.observe(\.url) { [weak self] _, _ in
@@ -293,9 +344,9 @@ final class PlayerContainer: UIView {
         }
     }
 
-    /// Opens the tapped video in the page it was tapped in.
-    private func openInPlace() {
-        main.evaluateJavaScript("window.tubeOpenHere?.()")
+    /// Opens the tapped video, or the one a link leads to, in the page that is showing.
+    private func openInPlace(_ link: String? = nil) {
+        main.callAsyncJavaScript("window.tubeOpenHere?.(link)", arguments: ["link": link ?? ""], in: nil, in: .page)
         if let flight { land(flight, on: main) }
     }
 

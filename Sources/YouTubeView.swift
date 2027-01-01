@@ -3,6 +3,8 @@ import WebKit
 
 struct YouTubeView: UIViewRepresentable {
     @Binding var isFullscreen: Bool
+    /// From another app, and still to be opened.
+    @Binding var link: YouTubeLink?
     /// YouTube's own background in its dark theme, #0f0f0f.
     static let pageColor = UIColor(white: 15 / 255, alpha: 1)
     private static let home = URL(string: "https://m.youtube.com")!
@@ -18,7 +20,12 @@ struct YouTubeView: UIViewRepresentable {
         return container
     }
 
-    func updateUIView(_ container: PlayerContainer, context: Context) {}
+    func updateUIView(_ container: PlayerContainer, context: Context) {
+        guard let link else { return }
+        container.open(link)
+        // SwiftUI allows no changes during an update.
+        DispatchQueue.main.async { self.link = nil }
+    }
 
     private static func makeWebView(loading url: URL?, coordinator: Coordinator) -> PageView {
         let configuration = WKWebViewConfiguration()

@@ -32,10 +32,10 @@
         return {};
     };
     // No page was ready for it, so this one opens it after all.
-    window.tubeOpenHere = () => {
-        // The site knows nothing of this card.
-        const last = tapped?.closest('.tube-last');
-        if (last) return window.tubeGo(last.getAttribute('href'), () => document.querySelector('ytm-watch'),
+    window.tubeOpenHere = link => {
+        // The site knows nothing of this card, nor of a link from another app.
+        const href = link || tapped?.closest('.tube-last')?.getAttribute('href');
+        if (href) return window.tubeGo(href, () => document.querySelector('ytm-watch'),
             window.tubeUnmute);
         passing = true;
         tapped?.click();
@@ -130,6 +130,8 @@
     window.tubeVisit = (href, detail) => {
         // Reopened from the miniplayer, the video can lie over the same channel already.
         if (decodeURI(location.pathname + '/').startsWith(decodeURI(href) + '/')) return;
+        // A link from another app comes without the site's description of where it leads.
+        if (!detail) return location.assign(href);
         let taken = false;
         window.addEventListener('state-navigatestart', () => { taken = true; }, { once: true });
         window.tubeCover?.();
