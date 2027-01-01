@@ -28,6 +28,11 @@
         /* "Open App" sits in the header's sign-in slot. Signing in stays under the You tab. */
         .mobile-topbar-header-sign-in-button,
 
+        /* Rows in menus that YouTube's own app has no use for. "Open App" is always two above Help, and
+           the two for finding faults are the only ones in the gear's menu made this way. */
+        ytm-menu-item:has(> button):has(+ ytm-menu-item + ytm-menu-item > a[href*="support.google.com/youtube"]),
+        bottom-sheet-container:has(switch-list-item-view-model) yt-list-item-view-model[role="presentation"],
+
         /* What YouTube lays over the end of a video. */
         .ytp-endscreen-content, .ytp-ce-element, .ytp-autonav-endscreen, .ytp-pause-overlay { display: none !important; }
 
