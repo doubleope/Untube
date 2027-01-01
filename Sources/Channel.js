@@ -22,7 +22,7 @@
         yt-tab-group-shape [data-tube-chosen] .ytTabShapeTab { color: var(--yt-spec-text-primary, #f1f1f1) !important; }
         /* A line for a mouse resting on a tab. A finger leaves it under the last one touched. */
         .ytTabShapeHost .ytTabShapeTabBar { height: 0 !important; }
-        yt-tab-group-shape:has([data-tube-chosen]) .tabGroupShapeSlider { width: var(--tube-width) !important;
+        yt-tab-group-shape[data-tube-line] .tabGroupShapeSlider { width: var(--tube-width) !important;
             transform: translateX(var(--tube-left)) !important; translate: none !important; }
         /* The list of the tab being moved to, until the site has it: a copy or a spinner. Fixed, as the
            page under it still scrolls to its place. */
@@ -39,7 +39,11 @@
     // How far down each tab was left, and a copy of what was on screen then.
     const places = new Map();
     const copies = new Map();
-    const forget = () => { places.clear(); copies.clear(); };
+    const forget = () => {
+        places.clear();
+        copies.clear();
+        for (const row of document.querySelectorAll('[data-tube-line]')) row.removeAttribute('data-tube-line');
+    };
     let switching = null;
     const scroll = window.scrollTo;
     window.scrollTo = function (...args) {
@@ -100,7 +104,8 @@
         const stuck = Math.round(list.getBoundingClientRect().top + scrollY - 48);
         return { stuck, top: scrollY < stuck ? scrollY : Math.max(stuck, places.get(name) ?? 0) };
     };
-    // The site underlines a tab only once its list is there.
+    // The site underlines a tab only once its list is there. From then on the line stays ours, as the
+    // site would first move it back to where it last had it.
     const underline = (list, tab) => {
         for (const other of list.querySelectorAll('[data-tube-chosen]'))
             if (other !== tab) other.removeAttribute('data-tube-chosen');
@@ -111,6 +116,7 @@
         const row = line.parentElement;
         row.style.setProperty('--tube-width', `${width}px`);
         row.style.setProperty('--tube-left', `${left - row.getBoundingClientRect().left}px`);
+        line.closest('yt-tab-group-shape').setAttribute('data-tube-line', '');
     };
 
     let side = null;
@@ -144,8 +150,11 @@
     };
     const end = () => {
         clearTimeout(switching.ending);
-        switching.tab.removeAttribute('data-tube-chosen');
-        switching.list.removeAttribute('data-tube-held');
+        const { list, tab } = switching;
+        tab.removeAttribute('data-tube-chosen');
+        // The list never came. The site may have made the tabs anew.
+        if (nameOf(selected(list)) !== nameOf(tab)) list.querySelector('[data-tube-line]')?.removeAttribute('data-tube-line');
+        list.removeAttribute('data-tube-held');
         switching = null;
     };
     const settle = () => {
