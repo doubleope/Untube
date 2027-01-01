@@ -88,6 +88,24 @@ final class PageView: WKWebView {
         }
     }
 
+    // On a channel a swipe from the right is for the next tab, not for the page gone back from. WebKit
+    // can only allow both edges or none. Done well before a touch, as the one it happens in gets lost.
+    private lazy var watchingAddress = observe(\.url) { view, _ in
+        MainActor.assumeIsolated {
+            let path = view.url?.path ?? ""
+            let isChannel = ["/@", "/channel/", "/c/", "/user/"].contains(where: path.hasPrefix)
+            for case let pan as UIScreenEdgePanGestureRecognizer in view.gestureRecognizers ?? []
+            where pan.edges == .right && pan.isEnabled == isChannel {
+                pan.isEnabled = !isChannel
+            }
+        }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        _ = watchingAddress
+    }
+
     private func fill(_ view: UIView, in container: UIView) {
         view.backgroundColor = YouTubeView.pageColor
         // The page before comes from the left, the one after from the right.
