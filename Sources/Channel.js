@@ -20,6 +20,10 @@
         .ytTabShapeTab { transition: none !important; }
         yt-tab-group-shape:has([data-tube-chosen]) .ytTabShapeTab { color: var(--yt-spec-text-secondary, #aaa) !important; }
         yt-tab-group-shape [data-tube-chosen] .ytTabShapeTab { color: var(--yt-spec-text-primary, #f1f1f1) !important; }
+        /* A line for a mouse resting on a tab. A finger leaves it under the last one touched. */
+        .ytTabShapeHost .ytTabShapeTabBar { height: 0 !important; }
+        yt-tab-group-shape:has([data-tube-chosen]) .tabGroupShapeSlider { width: var(--tube-width) !important;
+            transform: translateX(var(--tube-left)) !important; translate: none !important; }
         /* The list of the tab being moved to, until the site has it: a copy or a spinner. Fixed, as the
            page under it still scrolls to its place. */
         .tube-side { position: fixed; left: 0; width: 100%; min-height: 200vh; z-index: 1; pointer-events: none;
@@ -104,8 +108,9 @@
         const line = list.querySelector('.tabGroupShapeSlider');
         if (!line) return;
         const { left, width } = tab.getBoundingClientRect();
-        line.style.width = `${width}px`;
-        line.style.transform = `translateX(${left - line.parentElement.getBoundingClientRect().left}px)`;
+        const row = line.parentElement;
+        row.style.setProperty('--tube-width', `${width}px`);
+        row.style.setProperty('--tube-left', `${left - row.getBoundingClientRect().left}px`);
     };
 
     let side = null;
@@ -207,9 +212,8 @@
         return false;
     };
     const neighbor = (list, step) => {
-        // The app has no Search among the tabs, and a hidden tab has no width.
-        const tabs = [...list.querySelectorAll('yt-tab-shape')]
-            .filter(tab => tab.clientWidth && nameOf(tab) !== 'Search');
+        // A hidden tab has no width.
+        const tabs = [...list.querySelectorAll('yt-tab-shape')].filter(tab => tab.clientWidth);
         const index = tabs.indexOf(selected(list));
         return index < 0 ? undefined : tabs[index + step];
     };
@@ -236,7 +240,7 @@
         const list = target.closest?.('ytm-single-column-browse-results-renderer');
         const from = pane();
         if (touches.length > 1 || (switching && !switching.ending) || !channel.test(location.pathname)
-            || !list?.querySelector('yt-tab-group-shape') || !from?.contains(target)
+            || !list?.querySelector('yt-tab-group-shape') || !from || target.closest('.single-column-browse-results-tab-bar')
             || touches[0].clientX < edge || target.closest('input, textarea') || scrollsSideways(target, list)) return;
         swipe = { list, from, x: touches[0].clientX, y: touches[0].clientY, step: 0, trail: [] };
     }, { capture: true, passive: true });
