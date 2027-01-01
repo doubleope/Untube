@@ -45,7 +45,7 @@ struct YouTubeView: UIViewRepresentable {
             WKUserScript(source: Coordinator.declutterScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         configuration.userContentController.addUserScript(
             WKUserScript(source: Coordinator.backgroundScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        for script in [Coordinator.downloadScript, Coordinator.bufferScript, Coordinator.animationsScript,
+        for script in [Coordinator.holdScript, Coordinator.downloadScript, Coordinator.bufferScript, Coordinator.animationsScript,
                        Coordinator.queueScript, Coordinator.tabsScript,
                        Coordinator.openScript, Coordinator.tapsScript, Coordinator.placeScript, Coordinator.blueScript,
                        Coordinator.channelScript, Coordinator.lineScript, Coordinator.keyboardScript,
@@ -59,6 +59,7 @@ struct YouTubeView: UIViewRepresentable {
         webView.navigationDelegate = coordinator
         webView.uiDelegate = coordinator
         webView.allowsBackForwardNavigationGestures = true
+        webView.allowsLinkPreview = false
         webView.isOpaque = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.hideKeyboardBar()
@@ -89,6 +90,7 @@ struct YouTubeView: UIViewRepresentable {
         static let keyboardScript = script("Keyboard")
         static let suggestionsScript = script("Suggestions")
         static let historyScript = script("History")
+        static let holdScript = script("Hold")
         static let lastScript = script("Last")
         static let blueScript = script("Blue")
         // Only iOS 26 has a glass bar worth swapping YouTube's for.
@@ -163,6 +165,10 @@ struct YouTubeView: UIViewRepresentable {
             // the app out of the App Store.
             if message.body as? String == "home" {
                 UIApplication.shared.perform(NSSelectorFromString("suspend"))
+                return
+            }
+            if message.body as? String == "held" {
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 return
             }
             if message.body as? String == "back" {
