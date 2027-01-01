@@ -41,7 +41,8 @@ struct YouTubeView: UIViewRepresentable {
         for script in [Coordinator.downloadScript, Coordinator.bufferScript, Coordinator.animationsScript,
                        Coordinator.queueScript, Coordinator.tabsScript,
                        Coordinator.openScript, Coordinator.tapsScript, Coordinator.placeScript, Coordinator.blueScript,
-                       Coordinator.channelScript, Coordinator.lineScript, Coordinator.keyboardScript] {
+                       Coordinator.channelScript, Coordinator.lineScript, Coordinator.keyboardScript,
+                       Coordinator.suggestionsScript] {
             configuration.userContentController.addUserScript(
                 WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
@@ -79,6 +80,7 @@ struct YouTubeView: UIViewRepresentable {
         static let channelScript = script("Channel")
         static let lineScript = script("Line")
         static let keyboardScript = script("Keyboard")
+        static let suggestionsScript = script("Suggestions")
         static let lastScript = script("Last")
         static let blueScript = script("Blue")
         // Only iOS 26 has a glass bar worth swapping YouTube's for.
