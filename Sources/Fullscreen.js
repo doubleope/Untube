@@ -30,6 +30,12 @@
             translate: 0 -48px; }
         .fullscreen-action-menu, .fullscreen-action-menu * { pointer-events: none; }
         .fullscreen-action-menu button, .fullscreen-action-menu button * { pointer-events: auto; }
+        .tube-title { display: none; }
+        [data-tube-fullscreen]:has(#player-control-overlay.fadein):not(:has(.ad-showing)) .tube-title {
+            display: block; position: absolute; left: 48px; top: 14px; max-width: 50%; z-index: 3;
+            pointer-events: none; font: 500 16px/22px Roboto, sans-serif; color: #fff; text-shadow: 0 0 4px #0008; }
+        .tube-title > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .tube-title > :last-child { font-size: 12px; line-height: 16px; font-weight: 400; color: #ddd; }
         /* The "More videos" suggestions that come up with the controls. */
         ytm-fullscreen-related-videos-entry-point-view-model, .ytmFullscreenRelatedVideosEntryPointViewModelHost,
         .fullscreen-recommendations-wrapper, .fullscreen-watch-next-entrypoint-wrapper,
@@ -51,6 +57,19 @@
             target.dispatchEvent(new Event(name, { bubbles: true }));
         window.dispatchEvent(new Event('resize'));
     };
+    // What is playing, at the top while the controls show, as the page with its title is covered.
+    const title = document.createElement('div');
+    title.className = 'tube-title';
+    title.append(document.createElement('span'), document.createElement('span'));
+    const name = () => {
+        const data = document.getElementById('movie_player')?.getVideoData?.();
+        if (!current || !data?.title) return;
+        title.firstChild.textContent = data.title;
+        title.lastChild.textContent = data.author || '';
+        if (title.parentElement !== current) current.append(title);
+    };
+    // The next video can start without leaving fullscreen.
+    for (const event of ['loadedmetadata', 'playing']) document.addEventListener(event, name, { capture: true });
     const enter = function () {
         // YouTube asks for the bare video on iPhone. Its controls and double-tap live beside
         // the video, inside the player container.
@@ -65,6 +84,7 @@
         current = target;
         markParents(target, true);
         target.setAttribute('data-tube-fullscreen', '');
+        name();
         setTimeout(() => announce(this));
         return Promise.resolve();
     };
