@@ -57,6 +57,7 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Autoplay | Let a short video end, queue empty | It stays on that video |
 | Buttons under video | Open a video, tap the three dots | Menu opens, download button present |
 | Buttons on a small phone | On a 375 wide phone, signed in, open a video of a channel you follow | The buttons are evenly spaced, with a gap after Subscribed |
+| Progress line | Play a video, tap it, wait, then go fullscreen and swipe it down | A thin white line along the bottom of the video while the controls are hidden, none with them, in fullscreen or under an ad's own |
 | Queue from a card | Three dots, Play next and Add to queue | Play next goes first, "Next:" bar shows |
 | Queue from watch page | Three dots under the video | Both queue rows are there |
 | Queue list | Tap the bar, drag a row by its handle, remove one, pick one | Order and list update, current video highlighted, pick plays with sound |
