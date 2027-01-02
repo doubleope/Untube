@@ -16,6 +16,10 @@
     <dict>
         <key>com.motrand.Tube</key>
         <string>Untube App Store</string>
+        <key>com.motrand.Tube.Share</key>
+        <string>MeTube Share App Store</string>
+        <key>com.motrand.Tube.Safari</key>
+        <string>MeTube Safari App Store</string>
     </dict>
 </dict>
 </plist>
