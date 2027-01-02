@@ -298,6 +298,8 @@
         setTimeout(() => element.remove(), 2000);
     };
 
+    window.tubeToast = toast;
+
     // The menu that opens does not say which video it is for, so that is noted from the button.
     let picked = null;
     const videoAt = target => {

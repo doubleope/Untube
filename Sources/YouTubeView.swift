@@ -50,7 +50,8 @@ struct YouTubeView: UIViewRepresentable {
                        Coordinator.openScript, Coordinator.tapsScript, Coordinator.placeScript, Coordinator.blueScript,
                        Coordinator.channelScript, Coordinator.lineScript, Coordinator.keyboardScript,
                        Coordinator.suggestionsScript, Coordinator.historyScript,
-                       Coordinator.titleScript, Coordinator.commentsScript, Coordinator.speedScript] {
+                       Coordinator.titleScript, Coordinator.commentsScript, Coordinator.speedScript,
+                       Coordinator.extrasScript] {
             configuration.userContentController.addUserScript(
                 WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
@@ -95,6 +96,7 @@ struct YouTubeView: UIViewRepresentable {
         static let titleScript = script("Title")
         static let commentsScript = script("Comments")
         static let speedScript = script("Speed")
+        static let extrasScript = script("Extras")
         static let lastScript = script("Last")
         static let blueScript = script("Blue")
         // Only iOS 26 has a glass bar worth swapping YouTube's for.
@@ -205,6 +207,10 @@ struct YouTubeView: UIViewRepresentable {
                 // Without a picture there is nothing to move, and `rect` is empty.
                 let image = (body["image"] as? String).flatMap(URL.init)
                 if message.webView === container?.main { container?.open(href, thumbnail: rect, image: image) }
+                return
+            }
+            if let link = body["copy"] as? String {
+                UIPasteboard.general.string = link
                 return
             }
             if let isReading = body["reading"] as? Bool {
