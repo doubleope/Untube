@@ -1,6 +1,6 @@
-<img src="Sources/Assets.xcassets/AppIcon.appiconset/icon.png" width="96" alt="Untube's icon">
+<img src="Sources/Assets.xcassets/AppIcon.appiconset/icon.png" width="96" alt="MeTube's icon">
 
-# Untube
+# MeTube
 
 A calmer YouTube for iPhone. It works much like the YouTube app, without the parts that pull you in:
 
@@ -8,7 +8,7 @@ A calmer YouTube for iPhone. It works much like the YouTube app, without the par
 - Shorts. One you open anyway plays as an ordinary video
 - Suggestions under, over and after videos, and autoplay
 
-Underneath, it is YouTube's own mobile site in a web view, so signing in works as it does there. Untube does not block ads, and it has no server and no tracking of its own.
+Underneath, it is YouTube's own mobile site in a web view, so signing in works as it does there. MeTube does not block ads, and it has no server and no tracking of its own.
 
 ## Building it
 
@@ -20,7 +20,7 @@ You need a Mac with Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and
    ```bash
    xcodegen generate
    ```
-3. Open `Untube.xcodeproj` and run it.
+3. Open `MeTube.xcodeproj` and run it.
 
 ## How it works
 
@@ -34,4 +34,4 @@ Swiping up to picture-in-picture uses a private iOS command to go to the Home Sc
 
 [GPL-3.0](LICENSE). Copyright (C) 2026 Opeyemi Openiyi.
 
-Untube is not affiliated with or endorsed by YouTube or Google.
+MeTube is not affiliated with or endorsed by YouTube or Google.

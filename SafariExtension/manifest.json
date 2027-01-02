@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
-    "name": "Untube",
-    "description": "Opens links to YouTube in Untube.",
+    "name": "MeTube",
+    "description": "Opens links to YouTube in MeTube.",
     "version": "1.0",
     "icons": { "48": "icon-48.png", "128": "icon-128.png", "256": "icon-256.png" },
     "content_scripts": [{

@@ -1,6 +1,6 @@
 # Checks
 
-What Untube relies on from m.youtube.com, and how to tell each feature still works. A new feature gets a line in both tables.
+What MeTube relies on from m.youtube.com, and how to tell each feature still works. A new feature gets a line in both tables.
 
 ## Quick check (browser, no simulator)
 
@@ -111,8 +111,8 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 | Title in fullscreen | Go fullscreen and tap the video. Play a queue on to its next video in fullscreen and tap again | The title and the channel are at the top left along with the controls, and change with the video. Not during ads |
 | Rows in menus | Tap the gear on a video, and the three dots at the top of History and of a channel | No Copy Debug Info or Stats For Nerds in the first, no Open App in the others. Every other row is still there |
 | Searching History | Open History from You, search for a video watched, then for something never watched, then tap the cross and the arrow | Only what matches is listed, or a line that there is nothing, with the words still in the field. The cross brings back the whole history and the arrow then goes to You |
-| Sharing a link | Share a video from another app to Untube with Untube closed, then another while that one plays, one with a start time, a channel, and a link that is not YouTube's | Each opens, at its start time. The channel opens with the video in the miniplayer. The last says it is not a YouTube link |
-| Links in Safari | With the extension on and allowed for YouTube, open a YouTube link in Safari, tap Open, go back to Safari and tap around on YouTube there | Safari asks, and the video opens in Untube. Moving around on YouTube in Safari asks nothing |
+| Sharing a link | Share a video from another app to MeTube with MeTube closed, then another while that one plays, one with a start time, a channel, and a link that is not YouTube's | Each opens, at its start time. The channel opens with the video in the miniplayer. The last says it is not a YouTube link |
+| Links in Safari | With the extension on and allowed for YouTube, open a YouTube link in Safari, tap Open, go back to Safari and tap around on YouTube there | Safari asks, and the video opens in MeTube. Moving around on YouTube in Safari asks nothing |
 | Holding a video | Hold a video's picture and its title in History, on a channel and in search results, scroll slowly with a finger on one, hold the playing video, then hold a comment | Its menu opens with a tap of the phone and stays open on letting go, without text being selected. Scrolling opens nothing, the playing video speeds up, and the comment's text can be selected |
 | Queue bar under panels | With something in the queue, open the comments and the description of a video, and close them again | The blue bar is away while either is open, and back after |
 | Name in the top bar | Open a channel and History, and scroll each down and back up | The bar has no name until the large one has gone under it, and loses it again at the top |

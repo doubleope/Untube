@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct UntubeApp: App {
+struct MeTubeApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var isFullscreen = false
     @State private var link: YouTubeLink?

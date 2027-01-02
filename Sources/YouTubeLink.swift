@@ -1,7 +1,7 @@
 import Foundation
 
 /// A link to YouTube, in any of the forms it is shared in, as an address on the mobile site.
-/// Other apps pass one on with `untube` in place of `https`.
+/// Other apps pass one on with `metube` in place of `https`.
 struct YouTubeLink {
     let path: String
     /// The video's ID, if it leads to one.

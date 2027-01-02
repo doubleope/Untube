@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Untube</string>
+	<string>MeTube</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -25,7 +25,7 @@
 			<string>com.motrand.Tube</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>untube</string>
+				<string>metube</string>
 			</array>
 		</dict>
 	</array>
@@ -34,9 +34,9 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Untube uses the microphone for YouTube's voice search.</string>
+	<string>MeTube uses the microphone for YouTube's voice search.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Untube uses speech recognition for YouTube's voice search.</string>
+	<string>MeTube uses speech recognition for YouTube's voice search.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
