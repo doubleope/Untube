@@ -16,6 +16,9 @@ Open m.youtube.com at a phone size, put each page in the state shown, and confir
 | Any page with Shorts | `ytm-reel-shelf-renderer`, `ytm-shorts-lockup-view-model`, `a[href^="/shorts/"]`, on a channel `yt-tab-shape[tab-title="Shorts"]` | hiding Shorts |
 | Video page | `ytm-watch` | showing a video opened from a list |
 | Watch page | `#movie_player` with `getVideoData`, `getPlayerState`, `unMute`; class `ad-showing` during ads | queue, fullscreen |
+| Settings of a video | `bottom-sheet-container player-settings-menu`, `variable-speed-controller-view-model`, `.ytSpecBottomSheetLayoutContentWrapper` with a `max-height`, `ytw-scrim button` | speeds above 2x, repeat a part, frame by frame, sleep timer, copy link |
+| Menu of a channel | `.bottom-sheet-menu-item` with a link to Help, `externalId` in the page, playlists starting with `UULF` | Play all |
+| Search results | `.search-filter-icon`, the codes in `sp`, `after:` and `before:` in the search words, a `navigate` event | search filters |
 | Watch page | `ytm-mobile-topbar-renderer`, `.player-container`, `ytm-app`, `ytm-engagement-panel` | video at the very top, comments right under it |
 | Watch page | `#player-container-id` | fullscreen, swipes, miniplayer |
 | Watch page | `[section-identifier="related-items"]` | hiding suggestions |
