@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        Theme.keepInitial()
         // The default category is silenced by leaving the app and by the ring switch.
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         return true

@@ -4,10 +4,18 @@ import UIKit
 enum Theme: String, CaseIterable {
     case blue, orange, green, purple, red
 
+    /// Until another is chosen. The app's own icon and its launch picture are in this color, as no
+    /// choice reaches those.
+    static let initial = Theme.orange
     private static let key = "theme"
 
+    /// Saved once seen, so that the color never changes by itself for someone who never chose one.
+    static func keepInitial() {
+        if UserDefaults.standard.string(forKey: key) == nil { current = initial }
+    }
+
     static var current: Theme {
-        get { UserDefaults.standard.string(forKey: key).flatMap(Theme.init) ?? .blue }
+        get { UserDefaults.standard.string(forKey: key).flatMap(Theme.init) ?? initial }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: key) }
     }
 
@@ -48,7 +56,7 @@ enum Theme: String, CaseIterable {
     /// iOS tells the user of every change, so it is only asked for one when there is any. It can refuse
     /// one soon after another, which is made up for when the app is next returned to.
     @MainActor static func matchIcon() {
-        let name = current == .blue ? nil : "AppIcon-\(current.rawValue)"
+        let name = current == initial ? nil : "AppIcon-\(current.rawValue)"
         let app = UIApplication.shared
         guard !isChangingIcon, app.supportsAlternateIcons, app.alternateIconName != name else { return }
         isChangingIcon = true

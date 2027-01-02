@@ -12,8 +12,8 @@ final class Opening: UIView {
     private static let arrowScale: CGFloat = 0.81
     private static let waitKey = "openingWait"
 
-    /// Blue under every theme, like the launch screen, which iOS lets no app change.
-    private let button = shape(outline, color: Theme.blue.main)
+    /// The same under every theme, like the launch screen, which iOS lets no app change.
+    private let button = shape(outline, color: Theme.initial.main)
     /// Over the button, which loses its color as it flattens.
     private let cast = shape(outline, color: pale)
     private let triangle = shape(arrow, color: .white)

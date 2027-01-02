@@ -1,4 +1,4 @@
-<img src="Sources/Assets.xcassets/AppIcon.appiconset/icon.png" width="96" alt="MeTube's icon">
+<img src="Sources/Assets.xcassets/AppIcon-blue.appiconset/icon.png" width="96" alt="MeTube's icon">
 
 # MeTube
 

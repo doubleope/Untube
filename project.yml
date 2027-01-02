@@ -47,8 +47,9 @@ targets:
           - UIInterfaceOrientationLandscapeRight
     settings:
       base:
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIcon-orange AppIcon-green AppIcon-purple AppIcon-red
+        # That of `Theme.initial`, which the launch picture follows too.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon-orange
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIcon-blue AppIcon-green AppIcon-purple AppIcon-red
         PRODUCT_BUNDLE_IDENTIFIER: com.motrand.Tube
       configs:
         Release:
