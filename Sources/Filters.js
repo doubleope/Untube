@@ -91,7 +91,7 @@
         .tube-filters input { display: block; box-sizing: border-box; width: 100%; height: 40px; margin-top: 6px;
             padding: 0 12px; border: 0; border-radius: 8px; background: #272727; color: #f1f1f1; color-scheme: dark;
             font: 16px Roboto, sans-serif; -webkit-appearance: none; }
-        html[data-tube-filtered] .search-filter-icon :is(svg, svg *) { fill: #4a76d6 !important; }
+        html[data-tube-filtered] .search-filter-icon :is(svg, svg *) { fill: rgb(var(--tube-light)) !important; }
     `;
     let panel = null;
     const close = () => {

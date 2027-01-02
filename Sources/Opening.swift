@@ -4,8 +4,6 @@ import UIKit
 /// logo flattens into a progress bar with its triangle beside it, which snaps shut once Home is there.
 /// It starts out exactly as the launch screen, which iOS shows before any of this can run.
 final class Opening: UIView {
-    private static let blue = UIColor(red: 43 / 255, green: 78 / 255, blue: 158 / 255, alpha: 1)
-    private static let tip = UIColor(red: 74 / 255, green: 118 / 255, blue: 214 / 255, alpha: 1)
     private static let pale = UIColor(white: 0.77, alpha: 1)
     private static let size = CGSize(width: 80, height: 56)
     /// Of the logo on the launch screen, against the drawing below.
@@ -14,7 +12,8 @@ final class Opening: UIView {
     private static let arrowScale: CGFloat = 0.81
     private static let waitKey = "openingWait"
 
-    private let button = shape(outline, color: blue)
+    /// Blue under every theme, like the launch screen, which iOS lets no app change.
+    private let button = shape(outline, color: Theme.blue.main)
     /// Over the button, which loses its color as it flattens.
     private let cast = shape(outline, color: pale)
     private let triangle = shape(arrow, color: .white)
@@ -30,7 +29,7 @@ final class Opening: UIView {
         super.init(frame: .zero)
         backgroundColor = YouTubeView.pageColor
         track.backgroundColor = Self.pale
-        fill.colors = [Self.blue, Self.tip]
+        fill.colors = [Theme.current.main, Theme.current.light]
         cast.alpha = 0
         track.isHidden = true
         track.addSubview(fill)

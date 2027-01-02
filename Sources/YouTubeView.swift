@@ -36,26 +36,7 @@ struct YouTubeView: UIViewRepresentable {
         // Google refuses sign-in to user agents that look like an embedded web view.
         configuration.applicationNameForUserAgent = "Version/\(UIDevice.current.systemVersion) Mobile/15E148 Safari/604.1"
 
-        // Before the one that adds its card to Home, and the queue, which keeps the end of a video to itself.
-        configuration.userContentController.addUserScript(
-            WKUserScript(source: Coordinator.lastScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        configuration.userContentController.addUserScript(
-            WKUserScript(source: Coordinator.fullscreenScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        configuration.userContentController.addUserScript(
-            WKUserScript(source: Coordinator.declutterScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        configuration.userContentController.addUserScript(
-            WKUserScript(source: Coordinator.backgroundScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        for script in [Coordinator.holdScript, Coordinator.downloadScript, Coordinator.bufferScript, Coordinator.animationsScript,
-                       Coordinator.queueScript, Coordinator.tabsScript,
-                       Coordinator.openScript, Coordinator.tapsScript, Coordinator.placeScript, Coordinator.blueScript,
-                       Coordinator.channelScript, Coordinator.lineScript, Coordinator.keyboardScript,
-                       Coordinator.suggestionsScript, Coordinator.historyScript,
-                       Coordinator.titleScript, Coordinator.commentsScript, Coordinator.speedScript,
-                       Coordinator.extrasScript, Coordinator.playAllScript,
-                       Coordinator.filtersScript] {
-            configuration.userContentController.addUserScript(
-                WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        }
+        addScripts(to: configuration.userContentController)
         configuration.userContentController.add(coordinator, name: Coordinator.fullscreenMessage)
 
         let webView = PageView(frame: .zero, configuration: configuration)
@@ -69,6 +50,29 @@ struct YouTubeView: UIViewRepresentable {
         webView.backgroundColor = pageColor
         if let url { webView.load(URLRequest(url: url)) }
         return webView
+    }
+
+    fileprivate static func addScripts(to controller: WKUserContentController) {
+        // Before the one that adds its card to Home, and the queue, which keeps the end of a video to itself.
+        controller.addUserScript(
+            WKUserScript(source: Coordinator.lastScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        controller.addUserScript(
+            WKUserScript(source: Coordinator.fullscreenScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        controller.addUserScript(
+            WKUserScript(source: Coordinator.declutterScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        controller.addUserScript(
+            WKUserScript(source: Coordinator.backgroundScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        for script in [Coordinator.holdScript, Coordinator.downloadScript, Coordinator.bufferScript, Coordinator.animationsScript,
+                       Coordinator.queueScript, Coordinator.tabsScript,
+                       Coordinator.openScript, Coordinator.tapsScript, Coordinator.placeScript, Theme.script + Coordinator.themeScript,
+                       Coordinator.channelScript, Coordinator.lineScript, Coordinator.keyboardScript,
+                       Coordinator.suggestionsScript, Coordinator.historyScript,
+                       Coordinator.titleScript, Coordinator.commentsScript, Coordinator.speedScript,
+                       Coordinator.extrasScript, Coordinator.playAllScript,
+                       Coordinator.filtersScript] {
+            controller.addUserScript(
+                WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
     }
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
@@ -101,7 +105,7 @@ struct YouTubeView: UIViewRepresentable {
         static let playAllScript = script("PlayAll")
         static let filtersScript = script("Filters")
         static let lastScript = script("Last")
-        static let blueScript = script("Blue")
+        static let themeScript = script("Theme")
         // Only iOS 26 has a glass bar worth swapping YouTube's for.
         static let tabsScript: String = {
             guard #available(iOS 26, *) else { return script("Tabs") }
@@ -122,6 +126,9 @@ struct YouTubeView: UIViewRepresentable {
                     MainActor.assumeIsolated { self?.container?.webViews.forEach { $0.evaluateJavaScript(script) } }
                 }
             }
+            observers.append(NotificationCenter.default.addObserver(
+                forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+            ) { _ in MainActor.assumeIsolated { Theme.matchIcon() } })
             // Something may have been watched on another device in the meantime.
             observers.append(NotificationCenter.default.addObserver(
                 forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main
@@ -216,6 +223,10 @@ struct YouTubeView: UIViewRepresentable {
                 UIPasteboard.general.string = link
                 return
             }
+            if let theme = (body["theme"] as? String).flatMap(Theme.init) {
+                choose(theme)
+                return
+            }
             if let isReading = body["reading"] as? Bool {
                 if message.webView === container?.main { container?.setReading(isReading) }
                 return
@@ -239,6 +250,19 @@ struct YouTubeView: UIViewRepresentable {
             self.isFullscreen.wrappedValue = isFullscreen
             message.webView?.scrollView.isScrollEnabled = !isFullscreen
             AppDelegate.setOrientations(isFullscreen ? .landscape : .portrait)
+        }
+
+        private func choose(_ theme: Theme) {
+            Theme.current = theme
+            for webView in container?.webViews ?? [] {
+                webView.evaluateJavaScript("window.tubeSetTheme?.('\(theme.rawValue)')")
+                // What it loads next starts with the scripts it was given.
+                let controller = webView.configuration.userContentController
+                controller.removeAllUserScripts()
+                YouTubeView.addScripts(to: controller)
+            }
+            container?.matchTheme()
+            Theme.matchIcon()
         }
 
         func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {

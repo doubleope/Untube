@@ -135,7 +135,7 @@
         .tube-next, .tube-list { position: fixed; left: 0; right: 0; z-index: 4; color: #f1f1f1;
             font-family: Roboto, sans-serif; }
         .tube-next { left: 8px; right: 8px; bottom: 48px; height: 56px; display: flex; flex-direction: column;
-            justify-content: center; padding: 0 16px; border: 0; border-radius: 12px; background: #0f1b33;
+            justify-content: center; padding: 0 16px; border: 0; border-radius: 12px; background: rgb(var(--tube-dark));
             text-align: left; font-size: 13px; }
         .tube-next span, .tube-row span { display: block; white-space: nowrap; overflow: hidden;
             text-overflow: ellipsis; max-width: 100%; }

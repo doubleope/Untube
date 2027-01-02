@@ -35,7 +35,8 @@ Open m.youtube.com at a phone size, put each page in the state shown, and confir
 | Playlist video | `ytm-playlist-panel-entry-point button`, `.playlist-entrypoint-background-protection`, `.playlist-engagement-panel-header-close-button button` | playlist bar |
 | Playlist page | `.mobile-topbar-back-arrow` | back slide |
 | Video cards | an `img` with the video's ID in its address, near the link | thumbnail moving into the player |
-| Colors | reds in the site's stylesheets, `path[fill="#FF0033"]` and `lottie-component` | dark blue in place of red |
+| Colors | reds in the site's stylesheets, `path[fill="#FF0033"]` and `lottie-component` | the theme color in place of red |
+| You tab | `ytm-browse ytm-tab-renderer` | theme color row |
 | Opening animation | `.topbar-button-search-button` | knowing that Home has loaded |
 | Player | `getVideoData()` on `#movie_player`, class `ad-showing` | last video on Home |
 | History row | `ytInitialData` in `/feed/library`: the `horizontalShelfViewModel` whose header links to `/feed/history`, its `lockupViewModel` items, `startPercent` | last video on Home |
@@ -53,7 +54,8 @@ The `aria-label` entries are in English, so they also fail for an account in ano
 |---|---|---|
 | Home | Open the app | Logo and search field, no feed |
 | Opening animation | Close the app fully and open it, then again in airplane mode | The logo flattens into a gray bar with a triangle on its left, with no jump, flash or gray boxes. Blue fills it from the left, nearly to the end from the second start on. The bar snaps shut the moment Home is there, which can be tapped right away. Offline it goes away after about 10 seconds |
-| Colors | Look at the logo, the seek bar, watched bars on thumbnails, a live badge, then like a video and subscribe | Dark blue, no red anywhere but error labels, age ratings and pictures |
+| Colors | Look at the logo, the seek bar, watched bars on thumbnails, a live badge, then like a video and subscribe | The theme color, blue to begin with, and no red anywhere but error labels, age ratings and pictures |
+| Theme color | At the end of the You tab, choose each color, then look at Home, a video, the queue bar and the miniplayer. Close the app fully and open it | Everything changes at once, without loading again, and so does the icon on the Home Screen, with a message from iOS. The choice is kept. The logo is blue for a moment as the app opens, since iOS allows one launch screen only |
 | Status bar | Look at home, search and a video page, then fullscreen | No line between it and the page. Fullscreen is black around the video |
 | Shorts | Search a popular topic, then open a channel that makes Shorts | No Shorts shelf, tab or result, and no Shorts tab on the channel. Tap each of its tabs: the white line is right under it |
 | Suggestions | Open a video, scroll down | Comments, no suggested videos |

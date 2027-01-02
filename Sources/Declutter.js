@@ -75,7 +75,7 @@
         .tube-search .tube-last-bar { display: block; position: absolute; inset: auto 0 0; height: 4px;
             background: rgba(255, 255, 255, 0.3); }
         .tube-search .tube-last-bar[hidden] { display: none; }
-        .tube-search .tube-last-bar div { display: block; height: 100%; background: #2b4e9e; }
+        .tube-search .tube-last-bar div { display: block; height: 100%; background: rgb(var(--tube-main)); }
         .tube-search .tube-last-text { flex: 1; min-width: 0; flex-direction: column; justify-content: center;
             gap: 3px; padding-right: 12px; }
         .tube-search .tube-last-text div { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden;

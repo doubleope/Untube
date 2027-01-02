@@ -106,6 +106,8 @@ final class PlayerContainer: UIView {
         tabBar.center = CGPoint(x: bounds.midX, y: bounds.height - height / 2)
     }
 
+    func matchTheme() { mini?.matchTheme() }
+
     /// Lifts the opening animation once Home has loaded, or after a while without it, as offline.
     private func awaitHome(tries: Int = 300) {
         main.evaluateJavaScript("window.tubeHomeReady?.()") { [weak self] result, _ in
@@ -821,7 +823,7 @@ private final class MiniPlayer: UIView {
         let tap = UITapGestureRecognizer(target: self, action: #selector(expand))
         tap.require(toFail: resize)
         addGestureRecognizer(tap)
-        line.backgroundColor = UIColor(red: 74 / 255, green: 118 / 255, blue: 214 / 255, alpha: 1)
+        matchTheme()
         line.alpha = 0
         addSubview(line)
         handle.backgroundColor = UIColor(white: 0.25, alpha: 1)
@@ -839,6 +841,8 @@ private final class MiniPlayer: UIView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    func matchTheme() { line.backgroundColor = Theme.current.light }
 
     /// The part of the player the picture fills.
     private var picture: CGSize {
